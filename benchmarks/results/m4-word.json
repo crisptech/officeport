@@ -168,7 +168,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 19,
+     "ref_pages": 19,
+     "page_count_equal": true,
+     "ref_lines": 972,
+     "lines_matched": 510,
+     "line_agreement": 52.5,
+     "page_breaks": 18,
+     "page_breaks_same": 1,
+     "page_break_agreement": 5.6,
+     "left_median": 0.03,
+     "left_p95": 245.54,
+     "baseline_median": 76.32,
+     "baseline_p95": 238.88,
+     "position_median": 125.82,
+     "position_p95": 246.0,
+     "picture_mean": 0.16,
+     "picture_worst_quarter": 0.041,
+     "picture_whole_page_mean": 0.557
     },
     "libreoffice": {
      "pages": 20,
@@ -190,6 +207,21 @@
      "picture_worst_quarter": 0.015,
      "picture_whole_page_mean": 0.498
     }
+   },
+   "ours_report": {
+    "pages": 19,
+    "fonts_asked": [
+     "Barcode 3 of 9 by request",
+     "Times New Roman"
+    ],
+    "fonts_missing": {
+     "Barcode 3 of 9 by request": "Calibri"
+    },
+    "unsupported": {
+     "floating picture": 1,
+     "floating shape or chart": 2,
+     "text frame (framePr)": 2
+    }
    }
   },
   {
@@ -204,7 +236,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 20,
+     "ref_pages": 20,
+     "page_count_equal": true,
+     "ref_lines": 1052,
+     "lines_matched": 587,
+     "line_agreement": 55.8,
+     "page_breaks": 19,
+     "page_breaks_same": 2,
+     "page_break_agreement": 10.5,
+     "left_median": 0.04,
+     "left_p95": 0.1,
+     "baseline_median": 170.6,
+     "baseline_p95": 257.57,
+     "position_median": 170.6,
+     "position_p95": 257.57,
+     "picture_mean": 0.078,
+     "picture_worst_quarter": 0.028,
+     "picture_whole_page_mean": 0.547
     },
     "libreoffice": {
      "pages": 20,
@@ -226,6 +275,17 @@
      "picture_worst_quarter": 0.19,
      "picture_whole_page_mean": 0.726
     }
+   },
+   "ours_report": {
+    "pages": 20,
+    "fonts_asked": [
+     "Times New Roman"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating picture": 2,
+     "floating table": 1
+    }
    }
   },
   {
@@ -239,7 +299,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 2,
+     "ref_pages": 2,
+     "page_count_equal": true,
+     "ref_lines": 71,
+     "lines_matched": 64,
+     "line_agreement": 90.1,
+     "page_breaks": 1,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
+     "left_median": 0.03,
+     "left_p95": 3.71,
+     "baseline_median": 0.51,
+     "baseline_p95": 2.03,
+     "position_median": 0.53,
+     "position_p95": 4.18,
+     "picture_mean": 0.494,
+     "picture_worst_quarter": 0.412,
+     "picture_whole_page_mean": 0.845
     },
     "libreoffice": {
      "pages": 2,
@@ -261,6 +338,20 @@
      "picture_worst_quarter": 0.241,
      "picture_whole_page_mean": 0.836
     }
+   },
+   "ours_report": {
+    "pages": 2,
+    "fonts_asked": [
+     "Barcode 3 of 9 by request",
+     "Times New Roman"
+    ],
+    "fonts_missing": {
+     "Barcode 3 of 9 by request": "Arial"
+    },
+    "unsupported": {
+     "floating picture": 1,
+     "floating shape or chart": 1
+    }
    }
   },
   {
@@ -275,7 +366,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 2,
+     "ref_pages": 2,
+     "page_count_equal": true,
+     "ref_lines": 57,
+     "lines_matched": 43,
+     "line_agreement": 75.4,
+     "page_breaks": 1,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
+     "left_median": 0.06,
+     "left_p95": 0.08,
+     "baseline_median": 0.4,
+     "baseline_p95": 1.39,
+     "position_median": 0.44,
+     "position_p95": 2.06,
+     "picture_mean": 0.558,
+     "picture_worst_quarter": 0.424,
+     "picture_whole_page_mean": 0.844
     },
     "libreoffice": {
      "pages": 2,
@@ -297,6 +405,25 @@
      "picture_worst_quarter": 0.015,
      "picture_whole_page_mean": 0.769
     }
+   },
+   "ours_report": {
+    "pages": 2,
+    "fonts_asked": [
+     "Barcode 3 of 9 by request",
+     "Times New Roman",
+     "宋体",
+     "楷体",
+     "黑体"
+    ],
+    "fonts_missing": {
+     "Barcode 3 of 9 by request": "Arial",
+     "楷体": "Courier New",
+     "黑体": "Courier New"
+    },
+    "unsupported": {
+     "floating picture": 1,
+     "floating shape or chart": 1
+    }
    }
   },
   {
@@ -315,7 +442,24 @@
    ],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 28,
+     "ref_pages": 23,
+     "page_count_equal": false,
+     "ref_lines": 954,
+     "lines_matched": 73,
+     "line_agreement": 7.7,
+     "page_breaks": 22,
+     "page_breaks_same": 0,
+     "page_break_agreement": 0.0,
+     "left_median": 0.06,
+     "left_p95": 430.24,
+     "baseline_median": 0.48,
+     "baseline_p95": 55.8,
+     "position_median": 0.48,
+     "position_p95": 430.24,
+     "picture_mean": 0.073,
+     "picture_worst_quarter": 0.008,
+     "picture_whole_page_mean": 0.453
     },
     "libreoffice": {
      "pages": 29,
@@ -337,6 +481,22 @@
      "picture_worst_quarter": 0.006,
      "picture_whole_page_mean": 0.441
     }
+   },
+   "ours_report": {
+    "pages": 28,
+    "fonts_asked": [
+     "Simplified Arabic",
+     "Times New Roman",
+     "Times New Roman Bold"
+    ],
+    "fonts_missing": {
+     "Simplified Arabic": "Times New Roman"
+    },
+    "unsupported": {
+     "floating picture": 2,
+     "floating table": 1,
+     "right-to-left paragraph": 296
+    }
    }
   },
   {
@@ -350,7 +510,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 14,
+     "ref_pages": 11,
+     "page_count_equal": false,
+     "ref_lines": 313,
+     "lines_matched": 175,
+     "line_agreement": 55.9,
+     "page_breaks": 10,
+     "page_breaks_same": 3,
+     "page_break_agreement": 30.0,
+     "left_median": 0.02,
+     "left_p95": 0.11,
+     "baseline_median": 13.18,
+     "baseline_p95": 63.07,
+     "position_median": 13.18,
+     "position_p95": 63.07,
+     "picture_mean": 0.064,
+     "picture_worst_quarter": 0.007,
+     "picture_whole_page_mean": 0.514
     },
     "libreoffice": {
      "pages": 11,
@@ -372,6 +549,17 @@
      "picture_worst_quarter": 0.762,
      "picture_whole_page_mean": 0.955
     }
+   },
+   "ours_report": {
+    "pages": 14,
+    "fonts_asked": [
+     "Calibri",
+     "Courier New",
+     "Liberation Sans",
+     "Symbol"
+    ],
+    "fonts_missing": {},
+    "unsupported": {}
    }
   },
   {
@@ -385,7 +573,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 50,
+     "ref_pages": 45,
+     "page_count_equal": false,
+     "ref_lines": 2017,
+     "lines_matched": 731,
+     "line_agreement": 36.2,
+     "page_breaks": 44,
+     "page_breaks_same": 4,
+     "page_break_agreement": 9.1,
+     "left_median": 0.02,
+     "left_p95": 0.34,
+     "baseline_median": 55.13,
+     "baseline_p95": 226.13,
+     "position_median": 55.13,
+     "position_p95": 226.13,
+     "picture_mean": 0.084,
+     "picture_worst_quarter": 0.027,
+     "picture_whole_page_mean": 0.454
     },
     "libreoffice": {
      "pages": 46,
@@ -407,6 +612,26 @@
      "picture_worst_quarter": 0.025,
      "picture_whole_page_mean": 0.555
     }
+   },
+   "ours_report": {
+    "pages": 50,
+    "fonts_asked": [
+     "Arial",
+     "Calibri",
+     "Courier New",
+     "Liberation Sans",
+     "Noto Sans Symbols",
+     "Segoe UI",
+     "Times New Roman",
+     "TimesNewRoman"
+    ],
+    "fonts_missing": {
+     "Noto Sans Symbols": "Calibri",
+     "TimesNewRoman": "Times New Roman"
+    },
+    "unsupported": {
+     "paragraph shading": 47
+    }
    }
   },
   {
@@ -421,7 +646,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 61,
+     "ref_pages": 56,
+     "page_count_equal": false,
+     "ref_lines": 2836,
+     "lines_matched": 420,
+     "line_agreement": 14.8,
+     "page_breaks": 55,
+     "page_breaks_same": 1,
+     "page_break_agreement": 1.8,
+     "left_median": 0.02,
+     "left_p95": 0.09,
+     "baseline_median": 0.34,
+     "baseline_p95": 297.75,
+     "position_median": 0.34,
+     "position_p95": 297.75,
+     "picture_mean": 0.071,
+     "picture_worst_quarter": 0.017,
+     "picture_whole_page_mean": 0.444
     },
     "libreoffice": {
      "pages": 56,
@@ -443,6 +685,22 @@
      "picture_worst_quarter": -0.017,
      "picture_whole_page_mean": 0.701
     }
+   },
+   "ours_report": {
+    "pages": 61,
+    "fonts_asked": [
+     "Arial",
+     "Calibri",
+     "Courier New",
+     "Liberation Sans",
+     "Symbol"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "paragraph shading": 2,
+     "section: lnNumType": 1,
+     "vertically merged cells": 18
+    }
    }
   },
   {
@@ -456,7 +714,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 23,
+     "ref_pages": 22,
+     "page_count_equal": false,
+     "ref_lines": 656,
+     "lines_matched": 484,
+     "line_agreement": 73.8,
+     "page_breaks": 21,
+     "page_breaks_same": 8,
+     "page_break_agreement": 38.1,
+     "left_median": 0.02,
+     "left_p95": 0.08,
+     "baseline_median": 27.14,
+     "baseline_p95": 167.67,
+     "position_median": 27.14,
+     "position_p95": 167.67,
+     "picture_mean": 0.09,
+     "picture_worst_quarter": 0.009,
+     "picture_whole_page_mean": 0.594
     },
     "libreoffice": {
      "pages": 22,
@@ -478,6 +753,25 @@
      "picture_worst_quarter": 0.012,
      "picture_whole_page_mean": 0.684
     }
+   },
+   "ours_report": {
+    "pages": 23,
+    "fonts_asked": [
+     "Arial",
+     "Calibri",
+     "Cambria",
+     "Courier New",
+     "Liberation Sans",
+     "Symbol",
+     "Verdana",
+     "Wingdings"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating shape or chart": 1,
+     "paragraph shading": 1,
+     "text box": 6
+    }
    }
   },
   {
@@ -491,7 +785,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 59,
+     "ref_pages": 55,
+     "page_count_equal": false,
+     "ref_lines": 2431,
+     "lines_matched": 400,
+     "line_agreement": 16.5,
+     "page_breaks": 54,
+     "page_breaks_same": 3,
+     "page_break_agreement": 5.6,
+     "left_median": 0.02,
+     "left_p95": 0.09,
+     "baseline_median": 0.4,
+     "baseline_p95": 90.24,
+     "position_median": 0.41,
+     "position_p95": 90.24,
+     "picture_mean": 0.062,
+     "picture_worst_quarter": 0.014,
+     "picture_whole_page_mean": 0.424
     },
     "libreoffice": {
      "pages": 55,
@@ -513,6 +824,20 @@
      "picture_worst_quarter": 0.638,
      "picture_whole_page_mean": 0.908
     }
+   },
+   "ours_report": {
+    "pages": 59,
+    "fonts_asked": [
+     "Arial",
+     "Calibri",
+     "Courier New",
+     "Liberation Sans",
+     "Symbol"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "paragraph shading": 185
+    }
    }
   },
   {
@@ -527,7 +852,24 @@
    ],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 3,
+     "ref_pages": 2,
+     "page_count_equal": false,
+     "ref_lines": 95,
+     "lines_matched": 46,
+     "line_agreement": 48.4,
+     "page_breaks": 1,
+     "page_breaks_same": 0,
+     "page_break_agreement": 0.0,
+     "left_median": 0.02,
+     "left_p95": 0.1,
+     "baseline_median": 5.63,
+     "baseline_p95": 5.74,
+     "position_median": 5.63,
+     "position_p95": 5.74,
+     "picture_mean": 0.041,
+     "picture_worst_quarter": 0.0,
+     "picture_whole_page_mean": 0.348
     },
     "libreoffice": {
      "pages": 2,
@@ -549,6 +891,14 @@
      "picture_worst_quarter": 0.796,
      "picture_whole_page_mean": 0.935
     }
+   },
+   "ours_report": {
+    "pages": 3,
+    "fonts_asked": [
+     "Arial"
+    ],
+    "fonts_missing": {},
+    "unsupported": {}
    }
   },
   {
@@ -563,7 +913,24 @@
    ],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 12,
+     "ref_pages": 12,
+     "page_count_equal": true,
+     "ref_lines": 598,
+     "lines_matched": 469,
+     "line_agreement": 78.4,
+     "page_breaks": 11,
+     "page_breaks_same": 2,
+     "page_break_agreement": 18.2,
+     "left_median": 0.12,
+     "left_p95": 0.2,
+     "baseline_median": 93.09,
+     "baseline_p95": 215.11,
+     "position_median": 93.09,
+     "position_p95": 215.11,
+     "picture_mean": 0.114,
+     "picture_worst_quarter": 0.031,
+     "picture_whole_page_mean": 0.507
     },
     "libreoffice": {
      "pages": 12,
@@ -585,6 +952,16 @@
      "picture_worst_quarter": 0.527,
      "picture_whole_page_mean": 0.817
     }
+   },
+   "ours_report": {
+    "pages": 12,
+    "fonts_asked": [
+     "Times New Roman"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "text box": 1
+    }
    }
   },
   {
@@ -598,7 +975,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 1,
+     "ref_pages": 1,
+     "page_count_equal": true,
+     "ref_lines": 21,
+     "lines_matched": 18,
+     "line_agreement": 85.7,
+     "page_breaks": 0,
+     "page_breaks_same": 0,
+     "page_break_agreement": null,
+     "left_median": 0.02,
+     "left_p95": 5.65,
+     "baseline_median": 8.01,
+     "baseline_p95": 66.2,
+     "position_median": 15.62,
+     "position_p95": 66.2,
+     "picture_mean": 0.189,
+     "picture_worst_quarter": 0.189,
+     "picture_whole_page_mean": 0.689
     },
     "libreoffice": {
      "pages": 1,
@@ -620,6 +1014,19 @@
      "picture_worst_quarter": 0.832,
      "picture_whole_page_mean": 0.953
     }
+   },
+   "ours_report": {
+    "pages": 1,
+    "fonts_asked": [
+     "Aptos",
+     "Times New Roman"
+    ],
+    "fonts_missing": {
+     "Aptos": "Arial"
+    },
+    "unsupported": {
+     "text box": 3
+    }
    }
   },
   {
@@ -634,7 +1041,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 4,
+     "ref_pages": 1,
+     "page_count_equal": false,
+     "ref_lines": 31,
+     "lines_matched": 26,
+     "line_agreement": 83.9,
+     "page_breaks": 0,
+     "page_breaks_same": 0,
+     "page_break_agreement": null,
+     "left_median": 0.02,
+     "left_p95": 1.71,
+     "baseline_median": 3.44,
+     "baseline_p95": 5.8,
+     "position_median": 3.56,
+     "position_p95": 5.8,
+     "picture_mean": 0.048,
+     "picture_worst_quarter": 0.0,
+     "picture_whole_page_mean": 0.163
     },
     "libreoffice": {
      "pages": 1,
@@ -656,6 +1080,18 @@
      "picture_worst_quarter": 0.421,
      "picture_whole_page_mean": 0.758
     }
+   },
+   "ours_report": {
+    "pages": 4,
+    "fonts_asked": [
+     "Arial",
+     "Times New Roman"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating shape or chart": 1,
+     "text columns": 1
+    }
    }
   },
   {
@@ -672,7 +1108,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 9,
+     "ref_pages": 6,
+     "page_count_equal": false,
+     "ref_lines": 209,
+     "lines_matched": 126,
+     "line_agreement": 60.3,
+     "page_breaks": 5,
+     "page_breaks_same": 2,
+     "page_break_agreement": 40.0,
+     "left_median": 0.29,
+     "left_p95": 0.37,
+     "baseline_median": 7.27,
+     "baseline_p95": 262.64,
+     "position_median": 7.54,
+     "position_p95": 262.81,
+     "picture_mean": 0.066,
+     "picture_worst_quarter": 0.0,
+     "picture_whole_page_mean": 0.205
     },
     "libreoffice": {
      "pages": 7,
@@ -694,6 +1147,21 @@
      "picture_worst_quarter": 0.034,
      "picture_whole_page_mean": 0.44
     }
+   },
+   "ours_report": {
+    "pages": 9,
+    "fonts_asked": [
+     "Calibri",
+     "Symbol",
+     "Verdana"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating picture": 4,
+     "paragraph borders at the sides": 11,
+     "paragraph shading": 11,
+     "text box": 1
+    }
    }
   },
   {
@@ -709,7 +1177,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 16,
+     "ref_pages": 16,
+     "page_count_equal": true,
+     "ref_lines": 421,
+     "lines_matched": 363,
+     "line_agreement": 86.2,
+     "page_breaks": 15,
+     "page_breaks_same": 9,
+     "page_break_agreement": 60.0,
+     "left_median": 0.26,
+     "left_p95": 0.34,
+     "baseline_median": 12.17,
+     "baseline_p95": 98.98,
+     "position_median": 12.17,
+     "position_p95": 98.98,
+     "picture_mean": 0.23,
+     "picture_worst_quarter": 0.071,
+     "picture_whole_page_mean": 0.658
     },
     "libreoffice": {
      "pages": 16,
@@ -731,6 +1216,22 @@
      "picture_worst_quarter": 0.132,
      "picture_whole_page_mean": 0.797
     }
+   },
+   "ours_report": {
+    "pages": 16,
+    "fonts_asked": [
+     "MS Gothic",
+     "Segoe UI Symbol",
+     "Tahoma",
+     "Wingdings"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating picture": 2,
+     "floating table": 6,
+     "text frame (framePr)": 1,
+     "vertically merged cells": 2
+    }
    }
   },
   {
@@ -746,7 +1247,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 8,
+     "ref_pages": 8,
+     "page_count_equal": true,
+     "ref_lines": 207,
+     "lines_matched": 178,
+     "line_agreement": 86.0,
+     "page_breaks": 7,
+     "page_breaks_same": 4,
+     "page_break_agreement": 57.1,
+     "left_median": 0.04,
+     "left_p95": 0.32,
+     "baseline_median": 12.02,
+     "baseline_p95": 187.46,
+     "position_median": 12.02,
+     "position_p95": 187.46,
+     "picture_mean": 0.148,
+     "picture_worst_quarter": 0.042,
+     "picture_whole_page_mean": 0.613
     },
     "libreoffice": {
      "pages": 8,
@@ -768,6 +1286,25 @@
      "picture_worst_quarter": 0.339,
      "picture_whole_page_mean": 0.868
     }
+   },
+   "ours_report": {
+    "pages": 8,
+    "fonts_asked": [
+     "Arial",
+     "MS Gothic",
+     "Segoe UI",
+     "Segoe UI Symbol",
+     "Tahoma",
+     "Times New Roman",
+     "Wingdings"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating picture": 2,
+     "floating table": 2,
+     "paragraph shading": 1,
+     "text frame (framePr)": 1
+    }
    }
   },
   {
@@ -783,7 +1320,24 @@
    ],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 5,
+     "ref_pages": 5,
+     "page_count_equal": true,
+     "ref_lines": 123,
+     "lines_matched": 112,
+     "line_agreement": 91.1,
+     "page_breaks": 4,
+     "page_breaks_same": 2,
+     "page_break_agreement": 50.0,
+     "left_median": 0.04,
+     "left_p95": 0.13,
+     "baseline_median": 23.62,
+     "baseline_p95": 103.83,
+     "position_median": 23.62,
+     "position_p95": 103.83,
+     "picture_mean": 0.221,
+     "picture_worst_quarter": 0.034,
+     "picture_whole_page_mean": 0.767
     },
     "libreoffice": {
      "pages": 5,
@@ -805,6 +1359,21 @@
      "picture_worst_quarter": 0.373,
      "picture_whole_page_mean": 0.919
     }
+   },
+   "ours_report": {
+    "pages": 5,
+    "fonts_asked": [
+     "Arial",
+     "Arial Black",
+     "Noto Sans Display",
+     "Symbol"
+    ],
+    "fonts_missing": {
+     "Noto Sans Display": "Arial"
+    },
+    "unsupported": {
+     "inline chart, diagram or shape (drawn as a box)": 1
+    }
    }
   },
   {
@@ -820,7 +1389,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 48,
+     "ref_pages": 43,
+     "page_count_equal": false,
+     "ref_lines": 1720,
+     "lines_matched": 232,
+     "line_agreement": 13.5,
+     "page_breaks": 42,
+     "page_breaks_same": 8,
+     "page_break_agreement": 19.0,
+     "left_median": 0.04,
+     "left_p95": 231.41,
+     "baseline_median": 0.39,
+     "baseline_p95": 11.6,
+     "position_median": 0.5,
+     "position_p95": 231.41,
+     "picture_mean": 0.089,
+     "picture_worst_quarter": -0.022,
+     "picture_whole_page_mean": 0.549
     },
     "libreoffice": {
      "pages": 43,
@@ -842,6 +1428,27 @@
      "picture_worst_quarter": 0.117,
      "picture_whole_page_mean": 0.79
     }
+   },
+   "ours_report": {
+    "pages": 48,
+    "fonts_asked": [
+     "Arial",
+     "Arial Black",
+     "Arial Bold",
+     "Calibri",
+     "Segoe UI",
+     "Symbol",
+     "ZWAdobeF"
+    ],
+    "fonts_missing": {
+     "ZWAdobeF": "Times New Roman"
+    },
+    "unsupported": {
+     "inline chart, diagram or shape (drawn as a box)": 2,
+     "numbering format cardinalText": 1,
+     "table style: conditional formatting": 3,
+     "text box": 15
+    }
    }
   },
   {
@@ -855,7 +1462,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 8,
+     "ref_pages": 7,
+     "page_count_equal": false,
+     "ref_lines": 261,
+     "lines_matched": 81,
+     "line_agreement": 31.0,
+     "page_breaks": 6,
+     "page_breaks_same": 0,
+     "page_break_agreement": 0.0,
+     "left_median": 0.05,
+     "left_p95": 0.17,
+     "baseline_median": 92.91,
+     "baseline_p95": 168.11,
+     "position_median": 92.91,
+     "position_p95": 168.11,
+     "picture_mean": 0.055,
+     "picture_worst_quarter": 0.013,
+     "picture_whole_page_mean": 0.529
     },
     "libreoffice": {
      "pages": 7,
@@ -877,6 +1501,17 @@
      "picture_worst_quarter": 0.306,
      "picture_whole_page_mean": 0.866
     }
+   },
+   "ours_report": {
+    "pages": 8,
+    "fonts_asked": [
+     "Arial",
+     "Arial Black"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "inline chart, diagram or shape (drawn as a box)": 1
+    }
    }
   },
   {
@@ -894,7 +1529,24 @@
    ],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 36,
+     "ref_pages": 36,
+     "page_count_equal": true,
+     "ref_lines": 1891,
+     "lines_matched": 1344,
+     "line_agreement": 71.1,
+     "page_breaks": 35,
+     "page_breaks_same": 20,
+     "page_break_agreement": 57.1,
+     "left_median": 0.02,
+     "left_p95": 0.14,
+     "baseline_median": 3.6,
+     "baseline_p95": 72.22,
+     "position_median": 3.61,
+     "position_p95": 72.22,
+     "picture_mean": 0.36,
+     "picture_worst_quarter": 0.078,
+     "picture_whole_page_mean": 0.643
     },
     "libreoffice": {
      "pages": 36,
@@ -916,6 +1568,23 @@
      "picture_worst_quarter": 0.056,
      "picture_whole_page_mean": 0.566
     }
+   },
+   "ours_report": {
+    "pages": 36,
+    "fonts_asked": [
+     "Aptos",
+     "Arial",
+     "Arial Black",
+     "Segoe UI",
+     "Times New Roman"
+    ],
+    "fonts_missing": {
+     "Aptos": "Arial"
+    },
+    "unsupported": {
+     "inline chart, diagram or shape (drawn as a box)": 18,
+     "vertically merged cells": 6
+    }
    }
   },
   {
@@ -934,7 +1603,24 @@
    ],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 26,
+     "ref_pages": 19,
+     "page_count_equal": false,
+     "ref_lines": 1441,
+     "lines_matched": 34,
+     "line_agreement": 2.4,
+     "page_breaks": 18,
+     "page_breaks_same": 5,
+     "page_break_agreement": 27.8,
+     "left_median": 376.8,
+     "left_p95": 445.88,
+     "baseline_median": 0.25,
+     "baseline_p95": 2.4,
+     "position_median": 376.8,
+     "position_p95": 445.88,
+     "picture_mean": 0.038,
+     "picture_worst_quarter": -0.003,
+     "picture_whole_page_mean": 0.45
     },
     "libreoffice": {
      "pages": 19,
@@ -956,6 +1642,28 @@
      "picture_worst_quarter": 0.146,
      "picture_whole_page_mean": 0.787
     }
+   },
+   "ours_report": {
+    "pages": 26,
+    "fonts_asked": [
+     "Arial",
+     "Arial Black",
+     "Calibri",
+     "Symbol",
+     "Times New Roman"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating picture": 3,
+     "floating picture or shape (VML)": 7,
+     "floating shape or chart": 2,
+     "floating table": 4,
+     "inline chart, diagram or shape (drawn as a box)": 2,
+     "numbering format arabicAbjad": 6,
+     "right-to-left paragraph": 330,
+     "text box": 6,
+     "text frame (framePr)": 1
+    }
    }
   },
   {
@@ -972,7 +1680,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 18,
+     "ref_pages": 18,
+     "page_count_equal": true,
+     "ref_lines": 469,
+     "lines_matched": 290,
+     "line_agreement": 61.8,
+     "page_breaks": 17,
+     "page_breaks_same": 17,
+     "page_break_agreement": 100.0,
+     "left_median": 0.04,
+     "left_p95": 0.28,
+     "baseline_median": 8.58,
+     "baseline_p95": 79.03,
+     "position_median": 8.58,
+     "position_p95": 79.03,
+     "picture_mean": 0.135,
+     "picture_worst_quarter": 0.013,
+     "picture_whole_page_mean": 0.68
     },
     "libreoffice": {
      "pages": 18,
@@ -994,6 +1719,31 @@
      "picture_worst_quarter": 0.087,
      "picture_whole_page_mean": 0.712
     }
+   },
+   "ours_report": {
+    "pages": 18,
+    "fonts_asked": [
+     "Aptos",
+     "Arial",
+     "Arial Black",
+     "Calibri",
+     "KaiTi",
+     "STXihei",
+     "SimHei",
+     "Symbol"
+    ],
+    "fonts_missing": {
+     "Aptos": "Arial",
+     "KaiTi": "Courier New",
+     "STXihei": "Times New Roman",
+     "SimHei": "Courier New"
+    },
+    "unsupported": {
+     "floating picture": 2,
+     "floating shape or chart": 2,
+     "text box": 9,
+     "text frame (framePr)": 1
+    }
    }
   },
   {
@@ -1007,7 +1757,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 3,
+     "ref_pages": 3,
+     "page_count_equal": true,
+     "ref_lines": 68,
+     "lines_matched": 68,
+     "line_agreement": 100.0,
+     "page_breaks": 2,
+     "page_breaks_same": 2,
+     "page_break_agreement": 100.0,
+     "left_median": 0.02,
+     "left_p95": 0.02,
+     "baseline_median": 0.69,
+     "baseline_p95": 13.13,
+     "position_median": 0.69,
+     "position_p95": 13.13,
+     "picture_mean": 0.388,
+     "picture_worst_quarter": 0.085,
+     "picture_whole_page_mean": 0.82
     },
     "libreoffice": {
      "pages": 3,
@@ -1029,6 +1796,17 @@
      "picture_worst_quarter": 0.856,
      "picture_whole_page_mean": 0.966
     }
+   },
+   "ours_report": {
+    "pages": 3,
+    "fonts_asked": [
+     "Arial",
+     "Symbol"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "paragraph borders at the sides": 8
+    }
    }
   },
   {
@@ -1041,7 +1819,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 5,
+     "ref_pages": 5,
+     "page_count_equal": true,
+     "ref_lines": 261,
+     "lines_matched": 203,
+     "line_agreement": 77.8,
+     "page_breaks": 4,
+     "page_breaks_same": 3,
+     "page_break_agreement": 75.0,
+     "left_median": 0.11,
+     "left_p95": 2.21,
+     "baseline_median": 1.27,
+     "baseline_p95": 3.51,
+     "position_median": 1.64,
+     "position_p95": 3.99,
+     "picture_mean": 0.559,
+     "picture_worst_quarter": 0.305,
+     "picture_whole_page_mean": 0.742
     },
     "libreoffice": {
      "pages": 5,
@@ -1063,6 +1858,20 @@
      "picture_worst_quarter": 0.757,
      "picture_whole_page_mean": 0.899
     }
+   },
+   "ours_report": {
+    "pages": 5,
+    "fonts_asked": [
+     "Arial",
+     "Calibri"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating shape or chart": 21,
+     "rotated text in a table cell": 2,
+     "text box": 4,
+     "vertically merged cells": 132
+    }
    }
   },
   {
@@ -1076,7 +1885,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "error": "no PDF"
+     "pages": 2,
+     "ref_pages": 2,
+     "page_count_equal": true,
+     "ref_lines": 90,
+     "lines_matched": 82,
+     "line_agreement": 91.1,
+     "page_breaks": 1,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
+     "left_median": 0.03,
+     "left_p95": 3.01,
+     "baseline_median": 0.52,
+     "baseline_p95": 2.04,
+     "position_median": 0.54,
+     "position_p95": 3.63,
+     "picture_mean": 0.527,
+     "picture_worst_quarter": 0.407,
+     "picture_whole_page_mean": 0.826
     },
     "libreoffice": {
      "pages": 3,
@@ -1098,12 +1924,33 @@
      "picture_worst_quarter": 0.0,
      "picture_whole_page_mean": 0.462
     }
+   },
+   "ours_report": {
+    "pages": 2,
+    "fonts_asked": [
+     "Barcode 3 of 9 by request",
+     "Times New Roman"
+    ],
+    "fonts_missing": {
+     "Barcode 3 of 9 by request": "Arial"
+    },
+    "unsupported": {
+     "floating picture": 1,
+     "floating shape or chart": 1
+    }
    }
   }
  ],
  "totals": {
   "ours": {
-   "documents": 0
+   "documents": 26,
+   "page_count_equal": 14,
+   "line_agreement": 37.2,
+   "page_break_agreement": 24.0,
+   "position_median_mean_of_documents": 40.484,
+   "position_p95_mean_of_documents": 144.163,
+   "picture_mean_weighted_by_pages": 0.121,
+   "picture_worst_quarter_mean_of_documents": 0.086
   },
   "libreoffice": {
    "documents": 26,
@@ -1118,46 +1965,46 @@
  },
  "ours_against_libreoffice": {
   "line_agreement": {
-   "ours_better": 0,
-   "tie": 0,
-   "ours_worse": 0,
-   "not_compared": 26
+   "ours_better": 3,
+   "tie": 1,
+   "ours_worse": 22,
+   "not_compared": 0
   },
   "page_break_agreement": {
-   "ours_better": 0,
-   "tie": 0,
-   "ours_worse": 0,
-   "not_compared": 26
+   "ours_better": 1,
+   "tie": 6,
+   "ours_worse": 17,
+   "not_compared": 2
   },
   "position_median": {
-   "ours_better": 0,
+   "ours_better": 5,
    "tie": 0,
-   "ours_worse": 0,
-   "not_compared": 26
+   "ours_worse": 21,
+   "not_compared": 0
   },
   "position_p95": {
-   "ours_better": 0,
+   "ours_better": 6,
    "tie": 0,
-   "ours_worse": 0,
-   "not_compared": 26
+   "ours_worse": 20,
+   "not_compared": 0
   },
   "picture_mean": {
-   "ours_better": 0,
+   "ours_better": 6,
    "tie": 0,
-   "ours_worse": 0,
-   "not_compared": 26
+   "ours_worse": 20,
+   "not_compared": 0
   },
   "picture_worst_quarter": {
-   "ours_better": 0,
+   "ours_better": 8,
    "tie": 0,
-   "ours_worse": 0,
-   "not_compared": 26
+   "ours_worse": 18,
+   "not_compared": 0
   },
   "page_count_equal": {
-   "ours_better": 0,
-   "tie": 0,
-   "ours_worse": 0,
-   "not_compared": 26
+   "ours_better": 2,
+   "tie": 15,
+   "ours_worse": 9,
+   "not_compared": 0
   }
  }
 }

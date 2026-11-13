@@ -1,0 +1,941 @@
+"""Laying a document out into pages.
+
+Paragraphs become lines, tables become rows, and both are stacked into pages under the rules of
+the paragraph and section properties (ECMA-376 Part 1, 17.3.1 and 17.6). Where the standard does
+not say how an application places things (most of it), the behaviour follows what Microsoft
+Word's own PDFs of the test documents show; those findings are listed in the README.
+
+The result is a list of pages, each a list of drawing operations in points from the page's top
+left corner:
+
+    ("T", x, baseline, face, size, glyph ids, text, colour, character spacing)
+    ("R", x, y, width, height, colour)                 a filled rectangle
+    ("L", x1, y1, x2, y2, line width, colour)          a line
+    ("I", x, y, width, height, part name or None)      a picture
+"""
+
+from __future__ import annotations
+
+import math
+import re
+
+import typeport
+
+from .fonts import FontBook
+from .model import Document, Paragraph, Section, Table
+
+EPS = 0.01
+SUPER_SCALE = 0.65
+SMALL_CAPS = 0.8
+_CHUNKS = re.compile(r" +|[^ ]+")
+_CASE = re.compile(r"[a-zß-ÿ]+|[^a-zß-ÿ]+")
+_DASHES = "-‐‒–—"
+MAX_PAGES = 5000
+
+
+def _east_asian(ch: str) -> bool:
+    c = ord(ch)
+    return (0x2E80 <= c <= 0x9FFF or 0xAC00 <= c <= 0xD7AF or 0xF900 <= c <= 0xFAFF or 0xFE30 <= c <= 0xFE4F
+            or 0xFF00 <= c <= 0xFFEF or c >= 0x20000)
+
+
+def _complex(ch: str) -> bool:
+    c = ord(ch)
+    return 0x0590 <= c <= 0x08FF or 0xFB1D <= c <= 0xFDFF or 0xFE70 <= c <= 0xFEFF
+
+
+class Format:
+    """What the layout needs of a run's properties, worked out once per distinct set."""
+
+    __slots__ = ("rp", "size", "bold", "italic", "color", "underline", "strike", "caps", "small_caps", "vert",
+                 "spacing", "kern", "raise_", "faces", "hint_ea")
+
+    def __init__(self, rp: dict):
+        self.rp = rp
+        self.size = min(max(rp.get("sz", 10.0), 1.0), 1638.0)
+        self.bold = bool(rp.get("b"))
+        self.italic = bool(rp.get("i"))
+        self.color = rp.get("color")
+        self.underline = bool(rp.get("u"))
+        self.strike = bool(rp.get("strike") or rp.get("dstrike"))
+        self.caps = bool(rp.get("caps"))
+        self.small_caps = bool(rp.get("smallCaps")) and not self.caps
+        self.vert = rp.get("vert") if rp.get("vert") in ("superscript", "subscript") else None
+        self.spacing = rp.get("spacing", 0.0)
+        kern = rp.get("kern", 0.0)
+        self.kern = bool(kern) and self.size >= kern
+        self.raise_ = rp.get("position", 0.0) / 20.0 if rp.get("position") else 0.0
+        self.faces: dict = {}
+        self.hint_ea = rp.get("hint") == "eastAsia"
+
+
+class Atom:
+    """An unbreakable piece of a line: a word ("w"), spaces ("s"), a tab, a break ("br") or a picture ("img")."""
+
+    __slots__ = ("kind", "text", "width", "face", "size", "fmt", "glyphs", "advances", "brk", "extra", "rise")
+
+    def __init__(self, kind, text="", width=0.0, face=None, size=0.0, fmt=None, glyphs=(), advances=(), brk=False,
+                 extra=None, rise=0.0):
+        self.kind = kind
+        self.text = text
+        self.width = width
+        self.face = face
+        self.size = size
+        self.fmt = fmt
+        self.glyphs = glyphs
+        self.advances = advances
+        self.brk = brk
+        self.extra = extra
+        self.rise = rise
+
+
+class LineFrag:
+    """One line of a paragraph, ready to be placed."""
+
+    __slots__ = ("height", "before", "after", "ops", "para", "index", "count", "widow", "keep_lines", "keep_next",
+                 "break_before", "notes", "section_after", "baseline")
+    splittable = False
+
+    def __init__(self, height: float, baseline: float, ops: list):
+        self.height = height
+        self.baseline = baseline
+        self.before = 0.0
+        self.after = 0.0
+        self.ops = ops
+        self.para = 0
+        self.index = 0
+        self.count = 1
+        self.widow = True
+        self.keep_lines = False
+        self.keep_next = False
+        self.break_before = False
+        self.notes: list = []
+        self.section_after = None
+
+    def emit(self, out: list, x: float, y: float) -> None:
+        for op in self.ops:
+            kind = op[0]
+            if kind == "L":
+                out.append(("L", op[1] + x, op[2] + y, op[3] + x, op[4] + y, op[5], op[6]))
+            else:
+                out.append((kind, op[1] + x, op[2] + y, *op[3:]))
+
+
+class RowFrag:
+    """One table row: cells side by side, each a stack of fragments."""
+
+    __slots__ = ("height", "before", "after", "cells", "x", "min_height", "exact", "cant_split", "keep_next",
+                 "break_before", "notes", "section_after", "para", "index", "count", "widow", "keep_lines", "top_edge",
+                 "bottom_edge")
+
+    def __init__(self, x: float, cells: list, min_height: float, exact: bool, cant_split: bool):
+        self.x = x
+        self.cells = cells  # (x offset, width, frags, cell, borders, margins)
+        self.min_height = min_height
+        self.exact = exact
+        self.cant_split = cant_split
+        self.before = self.after = 0.0
+        self.keep_next = False
+        self.break_before = False
+        self.section_after = None
+        self.para = 0
+        self.index = 0
+        self.count = 1
+        self.widow = False
+        self.keep_lines = False
+        self.top_edge = self.bottom_edge = True
+        self.notes = [n for c in cells for f in c[2] for n in f.notes]
+        self.height = self.measure()
+
+    @staticmethod
+    def stack_height(frags: list) -> float:
+        return sum(f.before + f.height + f.after for f in frags)
+
+    def measure(self) -> float:
+        tallest = 0.0
+        for _x, _w, frags, _cell, _borders, margins in self.cells:
+            tallest = max(tallest, self.stack_height(frags) + margins["top"] + margins["bottom"])
+        if self.exact and self.min_height > 0:
+            return self.min_height
+        return max(tallest, self.min_height)
+
+    @property
+    def splittable(self) -> bool:
+        return not self.cant_split and not self.exact
+
+    def split(self, room: float):
+        """The part of the row that fits in `room` and the rest, or None when nothing fits."""
+        tops, rests = [], []
+        moved = False
+        for x, w, frags, cell, borders, margins in self.cells:
+            used = margins["top"] + margins["bottom"]
+            k = 0
+            while k < len(frags) and used + frags[k].before + frags[k].height <= room + EPS:
+                used += frags[k].before + frags[k].height + frags[k].after
+                k += 1
+            if k > 0:
+                moved = True
+            tops.append((x, w, frags[:k], cell, borders, margins))
+            rests.append((x, w, frags[k:], cell, borders, margins))
+        if not moved or not any(c[2] for c in rests):
+            return None
+        top = RowFrag(self.x, tops, 0.0, False, True)
+        rest = RowFrag(self.x, rests, 0.0, False, self.cant_split)
+        top.height = min(max(top.height, 0.0), room)
+        top.bottom_edge = False
+        rest.top_edge = False
+        rest.section_after, rest.keep_next = self.section_after, self.keep_next
+        return top, rest
+
+    def emit(self, out: list, x: float, y: float) -> None:
+        x += self.x
+        for cx, w, frags, cell, borders, margins in self.cells:
+            if cell.fill:
+                out.append(("R", x + cx, y, w, self.height, cell.fill))
+        for cx, w, frags, cell, borders, margins in self.cells:
+            content = self.stack_height(frags)
+            room = self.height - margins["top"] - margins["bottom"]
+            offset = 0.0
+            if cell.valign == "center":
+                offset = max(0.0, (room - content) / 2)
+            elif cell.valign == "bottom":
+                offset = max(0.0, room - content)
+            cy = y + margins["top"] + offset
+            for f in frags:
+                cy += f.before
+                f.emit(out, x + cx + margins["left"], cy)
+                cy += f.height + f.after
+            for edge, (x1, y1, x2, y2) in (("top", (cx, 0, cx + w, 0)), ("bottom", (cx, self.height, cx + w, self.height)),
+                                           ("left", (cx, 0, cx, self.height)), ("right", (cx + w, 0, cx + w, self.height))):
+                border = borders.get(edge)
+                if border is None or border[0] == "none":
+                    continue
+                if (edge == "top" and not self.top_edge) or (edge == "bottom" and not self.bottom_edge):
+                    continue
+                out.append(("L", x + x1, y + y1, x + x2, y + y2, border[1], border[3]))
+
+
+class Layout:
+    def __init__(self, doc: Document, fonts: FontBook | None = None):
+        self.doc = doc
+        self.fonts = fonts or FontBook()
+        self.formats: dict[int, Format] = {}
+        self.page_number = 1
+        self.page_count = 1
+        self.para_counter = 0
+        self.pages: list[dict] = []
+        self.note_cache: dict = {}
+        self.unsupported = doc.unsupported
+
+    # --- fonts and text ----------------------------------------------------------------------------
+
+    def format(self, rp: dict) -> Format:
+        fmt = self.formats.get(id(rp))
+        if fmt is None:
+            fmt = self.formats[id(rp)] = Format(rp)
+        return fmt
+
+    def face_for(self, fmt: Format, slot: str):
+        face = fmt.faces.get(slot)
+        if face is None:
+            rp = fmt.rp
+            family = rp.get("font_" + slot) or rp.get("font_ascii") or rp.get("font_hAnsi") or "Times New Roman"
+            face = fmt.faces[slot] = self.fonts.face(family, fmt.bold, fmt.italic)
+        return face
+
+    def pieces(self, text: str, fmt: Format) -> list:
+        """A word cut where the font changes: (text, face)."""
+        if text.isascii():
+            return [(text, self.face_for(fmt, "ascii"))]
+        out: list = []
+        for ch in text:
+            if ch < "\u0080":
+                slot = "ascii"
+            elif _east_asian(ch) or (fmt.hint_ea and "‐" <= ch <= "›"):
+                slot = "eastAsia"
+            elif _complex(ch):
+                slot = "cs"
+            else:
+                slot = "hAnsi"
+            face = self.face_for(fmt, slot)
+            if ch > " " and not face.has(ch):
+                other = self.fonts.fallback(ch, fmt.bold, fmt.italic)
+                if other is not None:
+                    face = other
+                else:
+                    self.unsupported["characters no installed font has"] += 1
+            if out and out[-1][1] is face:
+                out[-1][0] += ch
+            else:
+                out.append([ch, face])
+        return out
+
+    def word_atoms(self, text: str, fmt: Format, out: list, kind: str = "w", extra=None) -> None:
+        size, rise = fmt.size, fmt.raise_
+        if fmt.vert:
+            rise += fmt.size * (0.33 if fmt.vert == "superscript" else -0.14)
+            size = fmt.size * SUPER_SCALE
+        if fmt.caps:
+            text = text.upper()
+            parts = [(text, size)]
+        elif fmt.small_caps and kind == "w":
+            parts = [(m.group().upper(), size * SMALL_CAPS if m.group()[0].islower() else size) for m in _CASE.finditer(text)]
+        else:
+            parts = [(text, size)]
+        for part, part_size in parts:
+            for piece, face in self.pieces(part, fmt):
+                units, glyphs, advances = face.measure(piece, fmt.kern)
+                width = units * part_size / face.upm + fmt.spacing * len(piece)
+                out.append(Atom(kind, piece, width, face, part_size, fmt, glyphs, advances, False, extra, rise))
+
+    def atoms(self, para: Paragraph) -> list:
+        items = para.items
+        if not items:
+            return []
+        texts = []
+        for it in items:
+            if it.kind == "page":
+                it.text = str(self.page_number)
+            elif it.kind == "pages":
+                it.text = str(self.page_count)
+            texts.append(it.text)
+        full = "".join(texts)
+        raw = typeport.line_breaks(full)
+        out: list = []
+        pos = 0
+        for it in items:
+            kind = it.kind
+            fmt = self.format(it.rp)
+            n = len(it.text)
+            if kind in ("t", "fn", "page", "pages"):
+                extra = it.data if kind == "fn" else None
+                for m in _CHUNKS.finditer(it.text):
+                    chunk = m.group()
+                    start = pos + m.start()
+                    end = start + len(chunk)
+                    if chunk[0] == " ":
+                        self.word_atoms(chunk, fmt, out, "s")
+                        out[-1].brk = raw[end - 1] != 0
+                        continue
+                    # Cut the word where a line may break inside it.
+                    cut = start
+                    while True:
+                        k = cut
+                        while k < end - 1 and not (raw[k] and self.may_break(full, k)):
+                            k += 1
+                        self.word_atoms(full[cut:k + 1], fmt, out, "w", extra)
+                        out[-1].brk = raw[k] != 0 and self.may_break(full, k)
+                        cut = k + 1
+                        if cut >= end:
+                            break
+            elif kind == "tab":
+                out.append(Atom("tab", "\t", 0.0, self.face_for(fmt, "ascii"), fmt.size, fmt, brk=True))
+            elif kind == "br":
+                out.append(Atom("br", "", 0.0, self.face_for(fmt, "ascii"), fmt.size, fmt, extra=it.data))
+            elif kind == "img":
+                out.append(Atom("img", "", it.data.width, self.face_for(fmt, "ascii"), fmt.size, fmt, brk=True, extra=it.data))
+            pos += n
+        return out
+
+    @staticmethod
+    def may_break(text: str, k: int) -> bool:
+        """Whether Word breaks a line after character k where UAX #14 allows it: after spaces and
+        dashes, and next to East Asian characters; not after other punctuation inside a word."""
+        ch = text[k]
+        if ch in " \t\n￼" or ch in _DASHES:
+            return True
+        if _east_asian(ch) or (k + 1 < len(text) and (_east_asian(text[k + 1]) or text[k + 1] == "￼")):
+            return True
+        return False
+
+    # --- paragraphs --------------------------------------------------------------------------------
+
+    def tab_stops(self, pp: dict) -> list:
+        stops: dict = {}
+        for pos, kind, leader in pp.get("tabs", ()):
+            if kind == "clear":
+                stops.pop(round(pos, 2), None)
+            elif kind != "bar":
+                stops[round(pos, 2)] = (pos, kind, leader)
+        return sorted(stops.values())
+
+    def paragraph(self, para: Paragraph, width: float) -> list:
+        pp = para.pp
+        left = pp.get("ind_left", 0.0)
+        first = left + pp.get("ind_first", 0.0)
+        limit = width - pp.get("ind_right", 0.0)
+        if limit - max(left, first) < 18.0:  # indents that leave no room: ignore them
+            left = first = 0.0
+            limit = max(width, 18.0)
+        atoms = self.atoms(para)
+        stops = self.tab_stops(pp)
+        default_tab = self.doc.default_tab
+        hanging = left if first < left else None
+        jc = pp.get("jc", "left")
+        mark = self.format(para.mark_rp)
+        mark_face = self.face_for(mark, "ascii")
+        label = []
+        if para.label is not None and (para.label.text or para.label.data[0] == "tab"):
+            self.word_atoms(para.label.text, self.format(para.label.rp), label)
+            suffix, _align = para.label.data
+            if suffix == "tab":
+                label.append(Atom("tab", "\t", 0.0, mark_face, mark.size, self.format(para.label.rp), brk=False))
+            elif suffix == "space":
+                self.word_atoms(" ", self.format(para.label.rp), label, "s")
+            atoms = label + atoms
+        lines = []  # (entries, start x, end of content x, how the line ended)
+        i, n = 0, len(atoms)
+        while True:
+            start = first if not lines else left
+            x = start
+            line: list = []  # [atom index, x, width]
+            last_break = -1
+            pending = None  # (stop, kind, first entry, x where the tab began, tab entry)
+            ended = "end"
+            content = False
+
+            def settle(pending, line, x):
+                stop, kind, k0, x0, tab_entry = pending
+                seg = x - x0
+                if kind == "center":
+                    shift = stop - seg / 2 - x0
+                elif kind == "decimal":
+                    before = 0.0
+                    for idx, _ex, ew in line[k0:]:
+                        text = atoms[idx].text
+                        if "." in text and atoms[idx].kind == "w":
+                            a = atoms[idx]
+                            cut = text.index(".")
+                            before += sum(a.advances[:cut]) * a.size / a.face.upm
+                            break
+                        before += ew
+                    shift = stop - before - x0
+                else:
+                    shift = stop - seg - x0
+                shift = max(0.0, shift)
+                tab_entry[2] += shift
+                for entry in line[k0:]:
+                    entry[1] += shift
+                return x + shift
+
+            while i < n:
+                a = atoms[i]
+                kind = a.kind
+                if kind == "br":
+                    line.append([i, x, 0.0])
+                    i += 1
+                    ended = a.extra
+                    break
+                if kind == "tab":
+                    if pending is not None:
+                        x = settle(pending, line, x)
+                        pending = None
+                    stop = None
+                    for s in stops:
+                        if s[0] > x + EPS:
+                            stop = s
+                            break
+                    if hanging is not None and x < hanging - EPS and (stop is None or hanging < stop[0]):
+                        stop = (hanging, "left", "none")
+                    if stop is None:
+                        pos = (math.floor(x / default_tab + 1e-6) + 1) * default_tab
+                        if pos > limit + EPS and content:
+                            # No stop left on this line: the tab ends it.
+                            line.append([i, x, 0.0])
+                            i += 1
+                            ended = "wrap"
+                            break
+                        stop = (pos, "left", "none")
+                    entry = [i, x, 0.0, stop[2]]
+                    line.append(entry)
+                    if stop[1] in ("left", "num", "start"):
+                        entry[2] = max(0.0, stop[0] - x)
+                        x = max(x, stop[0])
+                    else:
+                        pending = (stop[0], stop[1], len(line), x, entry)
+                    last_break = len(line) - 1 if a.brk else last_break
+                    content = True
+                    i += 1
+                    continue
+                if kind == "s":
+                    line.append([i, x, a.width])
+                    x += a.width
+                    if a.brk:
+                        last_break = len(line) - 1
+                    i += 1
+                    continue
+                if x + a.width > limit + EPS:
+                    if last_break >= 0 and content:
+                        i = line[last_break][0] + 1
+                        del line[last_break + 1:]
+                        ended = "wrap"
+                        break
+                    if kind == "w" and len(a.text) > 1:
+                        # One word wider than the line: cut it at the last character that fits.
+                        room = limit - x
+                        used, k = 0.0, 0
+                        for adv in a.advances:
+                            step = adv * a.size / a.face.upm + a.fmt.spacing
+                            if used + step > room + EPS:
+                                break
+                            used += step
+                            k += 1
+                        if k == 0 and not content:
+                            k = 1
+                        if k == 0:
+                            ended = "wrap"
+                            break
+                        if k < len(a.text):
+                            head = Atom("w", a.text[:k], sum(a.advances[:k]) * a.size / a.face.upm + a.fmt.spacing * k,
+                                        a.face, a.size, a.fmt, a.glyphs[:k], a.advances[:k], True, a.extra, a.rise)
+                            rest = len(a.text) - k
+                            tail = Atom("w", a.text[k:], sum(a.advances[k:]) * a.size / a.face.upm + a.fmt.spacing * rest,
+                                        a.face, a.size, a.fmt, a.glyphs[k:], a.advances[k:], a.brk, a.extra, a.rise)
+                            atoms[i:i + 1] = [head, tail]
+                            n += 1
+                            line.append([i, x, head.width])
+                            x += head.width
+                            i += 1
+                            ended = "wrap"
+                            break
+                    elif content:
+                        ended = "wrap"
+                        break
+                line.append([i, x, a.width])
+                x += a.width
+                content = True
+                if a.brk:
+                    last_break = len(line) - 1
+                i += 1
+            if pending is not None:
+                x = settle(pending, line, x)
+            # Spaces at the end of a line hang past the edge.
+            end = line[-1][1] + line[-1][2] if line else start
+            k = len(line)
+            while k > 0 and atoms[line[k - 1][0]].kind in ("s", "br"):
+                k -= 1
+            content_end = line[k - 1][1] + line[k - 1][2] if k > 0 else start
+            lines.append((line, start, content_end, ended, k))
+            del end
+            if i >= n:
+                # A paragraph that ends in a page break keeps its mark on the page it leaves
+                # (Word 2013 and later); earlier versions start the next page with an empty line.
+                if ended in ("page", "column") and self.doc.compat < 15:
+                    lines.append(([], left, left, "end", 0))
+                break
+            if len(lines) > 20000:
+                break
+        frags = []
+        self.para_counter += 1
+        line_rule = pp.get("line_rule", "auto")
+        line_value = pp.get("line", 240)
+        break_next = False
+        for number, (line, start, content_end, ended, visible) in enumerate(lines):
+            free = limit - content_end
+            last = number == len(lines) - 1
+            shift = 0.0
+            stretch = 0.0
+            first_space = len(line)
+            if jc == "center":
+                shift = free / 2
+            elif jc == "right":
+                shift = free
+            elif jc == "both" and free > 0 and ended in ("wrap", "line") and not last:
+                first_space = 0
+                for k in range(visible):
+                    if atoms[line[k][0]].kind == "tab":
+                        first_space = k + 1
+                spaces = sum(len(atoms[e[0]].text) for e in line[first_space:visible] if atoms[e[0]].kind == "s")
+                if spaces:
+                    stretch = free / spaces
+            ascent = descent = 0.0
+            ops: list = []
+            notes = []
+            run = None  # the text operation being built: [x, face, size, color, rise, spacing, glyphs, text, end x]
+            moved = 0.0
+            for k, entry in enumerate(line):
+                a = atoms[entry[0]]
+                x = entry[1] + shift + moved
+                kind = a.kind
+                if kind == "img":
+                    ascent = max(ascent, a.extra.height)
+                    ops.append(("I", x, -a.extra.height, a.extra.width, a.extra.height, a.extra.part))
+                    run = None
+                    continue
+                face = a.face
+                if not a.fmt.vert or len(line) == 1:
+                    ascent = max(ascent, face.ascent * a.size)
+                    descent = max(descent, (face.descent + face.gap) * a.size)
+                if kind == "br":
+                    continue
+                if kind == "tab":
+                    run = None
+                    leader = entry[3] if len(entry) > 3 else "none"
+                    if leader in ("dot", "hyphen", "underscore", "middleDot") and entry[2] > 0:
+                        ch = {"dot": ".", "hyphen": "-", "underscore": "_", "middleDot": "·"}[leader]
+                        units, glyphs, advances = face.measure(ch)
+                        step = units * a.size / face.upm
+                        count = int((entry[2] + EPS) / step) if step > 0 else 0
+                        if count > 0:
+                            face.used.setdefault(glyphs[0], ch)
+                            ops.append(("T", x + entry[2] - count * step, 0.0, face, a.size, glyphs * count, ch * count,
+                                        a.fmt.color, 0.0))
+                    if a.fmt.underline and entry[2] > 0:
+                        ops.append(("L", x, -face.underline[0] * a.size, x + entry[2], -face.underline[0] * a.size,
+                                    face.underline[1] * a.size, a.fmt.color))
+                    continue
+                if a.extra is not None and kind == "w":
+                    notes.append(a.extra)
+                width = entry[2]
+                fmt = a.fmt
+                if run is not None and run[1] is face and run[2] == a.size and run[3] == fmt.color and run[4] == a.rise \
+                        and run[5] == fmt.spacing and abs(run[8] - x) < 0.005:
+                    run[6] += a.glyphs
+                    run[7] += a.text
+                    run[8] = x + width
+                else:
+                    run = [x, face, a.size, fmt.color, a.rise, fmt.spacing, a.glyphs, a.text, x + width]
+                    ops.append(run)
+                if fmt.underline or fmt.strike:
+                    for on, (offset, thick) in ((fmt.underline, face.underline), (fmt.strike, face.strike)):
+                        if on:
+                            ops.append(("L", x, -offset * a.size, x + width, -offset * a.size, thick * a.size, fmt.color))
+                if stretch and kind == "s" and first_space <= k < visible:
+                    moved += stretch * len(a.text)
+                    run = None
+            if ascent == 0.0 and descent == 0.0:
+                ascent = mark_face.ascent * mark.size
+                descent = (mark_face.descent + mark_face.gap) * mark.size
+            natural = ascent + descent
+            if line_rule == "exact":
+                height = max(line_value / 20.0, 1.0)
+                baseline = height - descent if ascent <= height else ascent
+                baseline = height * 0.8 if natural <= 0 else height - descent * height / natural \
+                    if natural > height else height - descent
+            elif line_rule == "atLeast":
+                height = max(natural, line_value / 20.0)
+                baseline = height - descent
+            else:
+                height = natural * max(line_value, 24) / 240.0
+                baseline = ascent + (height - natural)
+            final = []
+            for op in ops:
+                if isinstance(op, list):
+                    face = op[1]
+                    for g, ch in zip(op[6], op[7], strict=False):
+                        if g not in face.used:
+                            face.used[g] = ch
+                    final.append(("T", op[0], baseline - op[4], face, op[2], op[6], op[7], op[3], op[5]))
+                elif op[0] == "L":
+                    final.append(("L", op[1], op[2] + baseline, op[3], op[4] + baseline, op[5], op[6]))
+                else:
+                    final.append((op[0], op[1], op[2] + baseline, *op[3:]))
+            frag = LineFrag(height, baseline, final)
+            frag.para = self.para_counter
+            frag.index = number
+            frag.count = len(lines)
+            frag.widow = pp.get("widowControl", True)
+            frag.keep_lines = pp.get("keepLines", False)
+            frag.notes = notes
+            if break_next:
+                frag.break_before = True
+            break_next = ended in ("page", "column")
+            frags.append(frag)
+        frags[0].before = 14.0 if pp.get("auto_before") else pp.get("sp_before", 0.0)
+        frags[-1].after = 14.0 if pp.get("auto_after") else pp.get("sp_after", 0.0)
+        frags[-1].keep_next = pp.get("keepNext", False)
+        if pp.get("pageBreakBefore"):
+            frags[0].break_before = True
+        self.decorate(para, frags, left, limit)
+        if break_next:
+            frags[-1].section_after = frags[-1].section_after or "page"
+        return frags
+
+    def decorate(self, para: Paragraph, frags: list, left: float, limit: float) -> None:
+        """Paragraph borders above and below (lines only; they take no room here)."""
+        borders = para.pp.get("borders")
+        if para.pp.get("shd"):
+            self.unsupported["paragraph shading"] += 1
+        if not borders:
+            return
+        for edge, frag in (("top", frags[0]), ("bottom", frags[-1])):
+            border = borders.get(edge)
+            if border and border[0] != "none":
+                y = -border[2] - border[1] / 2 if edge == "top" else frag.height + border[2] + border[1] / 2
+                frag.ops.append(("L", left, y, limit, y, border[1], border[3]))
+        if any(borders.get(e) and borders[e][0] != "none" for e in ("left", "right")):
+            self.unsupported["paragraph borders at the sides"] += 1
+
+    # --- blocks and tables -------------------------------------------------------------------------
+
+    def blocks(self, blocks: list, width: float) -> list:
+        out: list = []
+        previous = None
+        for block in blocks:
+            if isinstance(block, Paragraph):
+                frags = self.paragraph(block, width)
+                pp = block.pp
+                if previous is not None and pp.get("pStyle") == previous.pp.get("pStyle"):
+                    if pp.get("contextualSpacing"):
+                        frags[0].before = 0.0
+                    if previous.pp.get("contextualSpacing") and out:
+                        out[-1].after = 0.0
+                if block.section is not None:
+                    frags[-1].section_after = block.section
+                out.extend(frags)
+                previous = block
+            elif isinstance(block, Table):
+                out.extend(self.table(block, width))
+                previous = None
+        return out
+
+    def table(self, table: Table, width: float) -> list:
+        rows = []
+        if self.doc.compat >= 15:
+            x0 = table.indent
+        else:
+            x0 = table.indent - table.margins.get("left", 5.4)
+        total = sum(table.grid) or max((sum(c.width for c in r.cells) for r in table.rows), default=0.0)
+        if table.align == "center":
+            x0 = (width - total) / 2
+        elif table.align == "right":
+            x0 = width - total
+        count = len(table.rows)
+        for r, row in enumerate(table.rows):
+            cells = []
+            cx = row.before
+            for c, cell in enumerate(row.cells):
+                margins = {**table.margins, **cell.margins}
+                inner = max(cell.width - margins["left"] - margins["right"], 4.0)
+                frags = [] if cell.vmerge == "continue" else self.blocks(cell.blocks, inner)
+                borders = {}
+                for edge in ("top", "bottom", "left", "right"):
+                    outer = (edge == "top" and r == 0) or (edge == "bottom" and r == count - 1) \
+                        or (edge == "left" and c == 0) or (edge == "right" and c == len(row.cells) - 1)
+                    inherited = table.borders.get(edge if outer else ("insideH" if edge in ("top", "bottom") else "insideV"))
+                    borders[edge] = cell.borders.get(edge, inherited)
+                if cell.vmerge == "continue":
+                    borders["top"] = None
+                if cell.vmerge and r + 1 < count:
+                    below = table.rows[r + 1].cells
+                    if c < len(below) and below[c].vmerge == "continue":
+                        borders["bottom"] = None
+                cells.append((cx, cell.width, frags, cell, borders, margins))
+                cx += cell.width
+            frag = RowFrag(x0, cells, row.height, row.exact, row.cant_split)
+            first = row.cells[0].blocks[0] if row.cells and row.cells[0].blocks else None
+            frag.keep_next = isinstance(first, Paragraph) and bool(first.pp.get("keepNext"))
+            if row.header and r == 0 and count > 1:
+                self.unsupported["repeated table header rows"] += 0  # counted when a table crosses a page
+                frag.keep_next = True
+            rows.append(frag)
+        return rows
+
+    # --- pages -------------------------------------------------------------------------------------
+
+    @staticmethod
+    def may_break_before(frags: list, i: int) -> bool:
+        f = frags[i]
+        if f.break_before:
+            return True
+        if f.index > 0:
+            if f.keep_lines:
+                return False
+            if f.widow:
+                return 2 <= f.index <= f.count - 2
+            return True
+        return not frags[i - 1].keep_next
+
+    def note_frags(self, note_id, width: float) -> list:
+        found = self.note_cache.get(note_id)
+        if found is None:
+            found = self.note_cache[note_id] = self.blocks(self.doc.footnotes.get(note_id, []), width)
+        return found
+
+    def margin_blocks(self, section: Section, which: str, first_of_section: bool, number: int) -> list | None:
+        group = section.headers if which == "header" else section.footers
+        if section.title_page and first_of_section:
+            return group.get("first")
+        if self.doc.even_and_odd and number % 2 == 0:
+            return group.get("even")
+        return group.get("default")
+
+    def run(self) -> list:
+        doc = self.doc
+        frags = self.blocks(doc.blocks, 0.0) if False else None
+        sections = [b.section for b in doc.blocks if isinstance(b, Paragraph) and b.section is not None]
+        sections.append(doc.final_section)
+        # The body is laid out section by section, since the text width belongs to the section.
+        frags = []
+        start = 0
+        index = 0
+        for k, block in enumerate(doc.blocks):
+            if isinstance(block, Paragraph) and block.section is not None:
+                s = sections[index]
+                part = self.blocks(doc.blocks[start:k + 1], s.page_width - s.left - s.right)
+                frags.extend(part)
+                start = k + 1
+                index += 1
+        s = sections[index]
+        frags.extend(self.blocks(doc.blocks[start:], s.page_width - s.left - s.right))
+        pages = self.paginate(frags, sections)
+        self.page_count = len(pages)
+        out = []
+        for page in pages:
+            out.append(self.finish(page))
+        return out
+
+    def paginate(self, frags: list, sections: list) -> list:
+        pages = []
+        i, n = 0, len(frags)
+        section_index = 0
+        section = sections[0]
+        number = section.page_start if section.page_start is not None else 1
+        first_of_section = True
+        natural = False
+        heights: dict = {}
+
+        def margin_height(which: str, first: bool, num: int) -> float:
+            blocks = self.margin_blocks(section, which, first, num)
+            if not blocks:
+                return 0.0
+            key = (id(blocks), section.page_width - section.left - section.right)
+            if key not in heights:
+                heights[key] = RowFrag.stack_height(self.blocks(blocks, key[1]))
+            return heights[key]
+
+        while i < n or not pages:
+            width = section.page_width - section.left - section.right
+            top = abs(section.top)
+            bottom = section.page_height - abs(section.bottom)
+            if section.top >= 0:
+                top = max(top, section.header + margin_height("header", first_of_section, number))
+            if section.bottom >= 0:
+                bottom = min(bottom, section.page_height - section.footer - margin_height("footer", first_of_section, number))
+            if bottom - top < 36:
+                top, bottom = abs(section.top), section.page_height - abs(section.bottom)
+            page = {"section": section, "number": number, "first": first_of_section, "placed": [], "top": top,
+                    "bottom": bottom, "notes": []}
+            placed = page["placed"]  # (frag, y, note ids first used here, their height)
+            y = top
+            start = i
+            notes_height = 0.0
+            seen: set = set()
+            next_natural = False
+            new_section = None
+            while i < n:
+                f = frags[i]
+                if f.break_before and i > start:
+                    break
+                before = f.before if (i > start or not natural) else 0.0
+                fresh = [note for note in f.notes if note not in seen]
+                extra = 0.0
+                if fresh:
+                    for note in fresh:
+                        extra += RowFrag.stack_height(self.note_frags(note, width))
+                    if not seen:
+                        extra += self.note_separator()
+                if y + before + f.height + notes_height + extra > bottom + EPS and i > start:
+                    if f.splittable:
+                        parts = f.split(bottom - notes_height - y - before)
+                        if parts is not None:
+                            frags[i:i + 1] = parts
+                            n += 1
+                            placed.append((parts[0], y + before, [], 0.0))
+                            i += 1
+                            next_natural = True
+                            break
+                    j = i
+                    while j > start and not self.may_break_before(frags, j):
+                        j -= 1
+                    if j == start:
+                        j = i
+                    del placed[j - start:]
+                    i = j
+                    next_natural = True
+                    break
+                placed.append((f, y + before, fresh, extra))
+                seen.update(fresh)
+                notes_height += extra
+                y += before + f.height + f.after
+                i += 1
+                if f.section_after is not None:
+                    if f.section_after == "page":
+                        break
+                    section_index = min(section_index + 1, len(sections) - 1)
+                    new_section = sections[section_index]
+                    same = (new_section.page_width, new_section.page_height) == (section.page_width, section.page_height)
+                    if new_section.kind == "continuous" and same:
+                        if (new_section.left, new_section.right) != (section.left, section.right):
+                            self.unsupported["margins that change inside a page"] += 1
+                        continue
+                    break
+            pages.append(page)
+            natural = next_natural
+            number += 1
+            first_of_section = False
+            if new_section is not None and not next_natural:
+                if new_section is not section:
+                    if new_section.kind in ("evenPage", "oddPage"):
+                        self.unsupported["even and odd page section breaks"] += 1
+                    if not (new_section.kind == "continuous" and (new_section.page_width, new_section.page_height)
+                            == (section.page_width, section.page_height)):
+                        first_of_section = True
+                    section = new_section
+                    if section.page_start is not None:
+                        number = section.page_start
+            elif new_section is not None:
+                section = new_section
+            if len(pages) > MAX_PAGES:
+                break
+        return pages
+
+    def note_separator(self) -> float:
+        """The room the footnote separator takes: one line of the document's default text."""
+        fmt = self.format(self.doc.blocks[0].mark_rp) if self.doc.blocks and isinstance(self.doc.blocks[0], Paragraph) else None
+        if fmt is None:
+            return 12.0
+        face = self.face_for(fmt, "ascii")
+        return (face.ascent + face.descent + face.gap) * fmt.size
+
+    def finish(self, page: dict) -> dict:
+        """The drawing operations of a page: body, footnotes, header and footer."""
+        section = page["section"]
+        ops: list = []
+        x = section.left
+        width = section.page_width - section.left - section.right
+        note_ids = []
+        notes_height = 0.0
+        for frag, y, fresh, extra in page["placed"]:
+            frag.emit(ops, x, y)
+            note_ids.extend(fresh)
+            notes_height += extra
+        if note_ids:
+            y = page["bottom"] - notes_height
+            sep = self.note_separator()
+            ops.append(("L", x, y + sep * 0.6, x + min(144.0, width), y + sep * 0.6, 0.5, None))
+            y += sep
+            for note in note_ids:
+                for frag in self.note_frags(note, width):
+                    y += frag.before
+                    frag.emit(ops, x, y)
+                    y += frag.height + frag.after
+        self.page_number = page["number"]
+        for which in ("header", "footer"):
+            blocks = self.margin_blocks(section, which, page["first"], page["number"])
+            if not blocks:
+                continue
+            frags = self.blocks(blocks, width)
+            height = RowFrag.stack_height(frags)
+            y = section.header if which == "header" else section.page_height - section.footer - height
+            for frag in frags:
+                y += frag.before
+                frag.emit(ops, x, y)
+                y += frag.height + frag.after
+        return {"width": section.page_width, "height": section.page_height, "ops": ops}
+
+
+def layout(doc: Document, fonts: FontBook | None = None) -> tuple[list, Layout]:
+    """Lays the document out. Returns (pages, the layout object with fonts and counts)."""
+    engine = Layout(doc, fonts)
+    return engine.run(), engine
