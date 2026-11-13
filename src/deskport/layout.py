@@ -48,7 +48,7 @@ class Format:
     """What the layout needs of a run's properties, worked out once per distinct set."""
 
     __slots__ = ("rp", "size", "bold", "italic", "color", "underline", "strike", "caps", "small_caps", "vert",
-                 "spacing", "kern", "raise_", "faces", "hint_ea")
+                 "spacing", "kern", "liga", "raise_", "faces", "hint_ea")
 
     def __init__(self, rp: dict):
         self.rp = rp
@@ -64,7 +64,8 @@ class Format:
         self.spacing = rp.get("spacing", 0.0)
         kern = rp.get("kern", 0.0)
         self.kern = bool(kern) and self.size >= kern
-        self.raise_ = rp.get("position", 0.0) / 20.0 if rp.get("position") else 0.0
+        self.liga = bool(rp.get("liga"))
+        self.raise_ = rp.get("position", 0.0)
         self.faces: dict = {}
         self.hint_ea = rp.get("hint") == "eastAsia"
 
@@ -72,10 +73,11 @@ class Format:
 class Atom:
     """An unbreakable piece of a line: a word ("w"), spaces ("s"), a tab, a break ("br") or a picture ("img")."""
 
-    __slots__ = ("kind", "text", "width", "face", "size", "fmt", "glyphs", "advances", "brk", "extra", "rise")
+    __slots__ = ("kind", "text", "width", "face", "size", "fmt", "glyphs", "advances", "brk", "extra", "rise", "chars")
 
     def __init__(self, kind, text="", width=0.0, face=None, size=0.0, fmt=None, glyphs=(), advances=(), brk=False,
-                 extra=None, rise=0.0):
+                 extra=None, rise=0.0, chars=()):
+        self.chars = chars  # the text of each glyph
         self.kind = kind
         self.text = text
         self.width = width
@@ -284,9 +286,9 @@ class Layout:
             parts = [(text, size)]
         for part, part_size in parts:
             for piece, face in self.pieces(part, fmt):
-                units, glyphs, advances = face.measure(piece, fmt.kern)
-                width = units * part_size / face.upm + fmt.spacing * len(piece)
-                out.append(Atom(kind, piece, width, face, part_size, fmt, glyphs, advances, False, extra, rise))
+                units, glyphs, advances, chars = face.measure(piece, fmt.kern, fmt.liga)
+                width = units * part_size / face.upm + fmt.spacing * len(glyphs)
+                out.append(Atom(kind, piece, width, face, part_size, fmt, glyphs, advances, False, extra, rise, chars))
 
     def atoms(self, para: Paragraph) -> list:
         items = para.items
@@ -470,7 +472,7 @@ class Layout:
                         del line[last_break + 1:]
                         ended = "wrap"
                         break
-                    if kind == "w" and len(a.text) > 1:
+                    if kind == "w" and len(a.glyphs) > 1:
                         # One word wider than the line: cut it at the last character that fits.
                         room = limit - x
                         used, k = 0.0, 0
@@ -485,12 +487,12 @@ class Layout:
                         if k == 0:
                             ended = "wrap"
                             break
-                        if k < len(a.text):
-                            head = Atom("w", a.text[:k], sum(a.advances[:k]) * a.size / a.face.upm + a.fmt.spacing * k,
-                                        a.face, a.size, a.fmt, a.glyphs[:k], a.advances[:k], True, a.extra, a.rise)
-                            rest = len(a.text) - k
-                            tail = Atom("w", a.text[k:], sum(a.advances[k:]) * a.size / a.face.upm + a.fmt.spacing * rest,
-                                        a.face, a.size, a.fmt, a.glyphs[k:], a.advances[k:], a.brk, a.extra, a.rise)
+                        if k < len(a.glyphs):
+                            head = Atom("w", "".join(a.chars[:k]), sum(a.advances[:k]) * a.size / a.face.upm + a.fmt.spacing * k,
+                                        a.face, a.size, a.fmt, a.glyphs[:k], a.advances[:k], True, a.extra, a.rise, a.chars[:k])
+                            rest = len(a.glyphs) - k
+                            tail = Atom("w", "".join(a.chars[k:]), sum(a.advances[k:]) * a.size / a.face.upm + a.fmt.spacing * rest,
+                                        a.face, a.size, a.fmt, a.glyphs[k:], a.advances[k:], a.brk, a.extra, a.rise, a.chars[k:])
                             atoms[i:i + 1] = [head, tail]
                             n += 1
                             line.append([i, x, head.width])
@@ -510,18 +512,16 @@ class Layout:
             if pending is not None:
                 x = settle(pending, line, x)
             # Spaces at the end of a line hang past the edge.
-            end = line[-1][1] + line[-1][2] if line else start
             k = len(line)
             while k > 0 and atoms[line[k - 1][0]].kind in ("s", "br"):
                 k -= 1
             content_end = line[k - 1][1] + line[k - 1][2] if k > 0 else start
             lines.append((line, start, content_end, ended, k))
-            del end
             if i >= n:
                 # A paragraph that ends in a page break keeps its mark on the page it leaves
                 # (Word 2013 and later); earlier versions start the next page with an empty line.
-                if ended in ("page", "column") and self.doc.compat < 15:
-                    lines.append(([], left, left, "end", 0))
+                if (ended in ("page", "column") and self.doc.compat < 15) or ended == "line":
+                    lines.append(([], left, left, "end", 0))  # a line break at the very end leaves an empty line
                 break
             if len(lines) > 20000:
                 break
@@ -548,7 +548,7 @@ class Layout:
                 spaces = sum(len(atoms[e[0]].text) for e in line[first_space:visible] if atoms[e[0]].kind == "s")
                 if spaces:
                     stretch = free / spaces
-            ascent = descent = 0.0
+            ascent = descent = gap = 0.0
             ops: list = []
             notes = []
             run = None  # the text operation being built: [x, face, size, color, rise, spacing, glyphs, text, end x]
@@ -565,7 +565,8 @@ class Layout:
                 face = a.face
                 if not a.fmt.vert or len(line) == 1:
                     ascent = max(ascent, face.ascent * a.size)
-                    descent = max(descent, (face.descent + face.gap) * a.size)
+                    descent = max(descent, face.descent * a.size)
+                    gap = max(gap, face.gap * a.size)
                 if kind == "br":
                     continue
                 if kind == "tab":
@@ -573,12 +574,12 @@ class Layout:
                     leader = entry[3] if len(entry) > 3 else "none"
                     if leader in ("dot", "hyphen", "underscore", "middleDot") and entry[2] > 0:
                         ch = {"dot": ".", "hyphen": "-", "underscore": "_", "middleDot": "·"}[leader]
-                        units, glyphs, advances = face.measure(ch)
+                        units, glyphs, advances, _chars = face.measure(ch)
                         step = units * a.size / face.upm
                         count = int((entry[2] + EPS) / step) if step > 0 else 0
                         if count > 0:
                             face.used.setdefault(glyphs[0], ch)
-                            ops.append(("T", x + entry[2] - count * step, 0.0, face, a.size, glyphs * count, ch * count,
+                            ops.append(("T", x + entry[2] - count * step, 0.0, face, a.size, glyphs * count, (ch,) * count,
                                         a.fmt.color, 0.0))
                     if a.fmt.underline and entry[2] > 0:
                         ops.append(("L", x, -face.underline[0] * a.size, x + entry[2], -face.underline[0] * a.size,
@@ -591,10 +592,10 @@ class Layout:
                 if run is not None and run[1] is face and run[2] == a.size and run[3] == fmt.color and run[4] == a.rise \
                         and run[5] == fmt.spacing and abs(run[8] - x) < 0.005:
                     run[6] += a.glyphs
-                    run[7] += a.text
+                    run[7] += a.chars
                     run[8] = x + width
                 else:
-                    run = [x, face, a.size, fmt.color, a.rise, fmt.spacing, a.glyphs, a.text, x + width]
+                    run = [x, face, a.size, fmt.color, a.rise, fmt.spacing, a.glyphs, a.chars, x + width]
                     ops.append(run)
                 if fmt.underline or fmt.strike:
                     for on, (offset, thick) in ((fmt.underline, face.underline), (fmt.strike, face.strike)):
@@ -605,19 +606,20 @@ class Layout:
                     run = None
             if ascent == 0.0 and descent == 0.0:
                 ascent = mark_face.ascent * mark.size
-                descent = (mark_face.descent + mark_face.gap) * mark.size
-            natural = ascent + descent
+                descent = mark_face.descent * mark.size
+                gap = mark_face.gap * mark.size
+            # A line is the font's external leading, its ascent and its descent, in that order
+            # from the top; what a line spacing above "single" adds goes below.
+            natural = gap + ascent + descent
             if line_rule == "exact":
                 height = max(line_value / 20.0, 1.0)
-                baseline = height - descent if ascent <= height else ascent
-                baseline = height * 0.8 if natural <= 0 else height - descent * height / natural \
-                    if natural > height else height - descent
+                baseline = height - descent
             elif line_rule == "atLeast":
                 height = max(natural, line_value / 20.0)
                 baseline = height - descent
             else:
                 height = natural * max(line_value, 24) / 240.0
-                baseline = ascent + (height - natural)
+                baseline = gap + ascent
             final = []
             for op in ops:
                 if isinstance(op, list):
@@ -680,6 +682,9 @@ class Layout:
                         frags[0].before = 0.0
                     if previous.pp.get("contextualSpacing") and out:
                         out[-1].after = 0.0
+                if out and previous is not None and not self.doc.add_spacing:
+                    # Between two paragraphs the larger of "after" and "before" counts, not their sum.
+                    frags[0].before = max(0.0, frags[0].before - out[-1].after)
                 if block.section is not None:
                     frags[-1].section_after = block.section
                 out.extend(frags)
@@ -762,7 +767,6 @@ class Layout:
 
     def run(self) -> list:
         doc = self.doc
-        frags = self.blocks(doc.blocks, 0.0) if False else None
         sections = [b.section for b in doc.blocks if isinstance(b, Paragraph) and b.section is not None]
         sections.append(doc.final_section)
         # The body is laid out section by section, since the text width belongs to the section.

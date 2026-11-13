@@ -95,6 +95,7 @@ class Document:
     default_tab: float = 36.0
     even_and_odd: bool = False
     compat: int = 15
+    add_spacing: bool = False  # space after and space before add up (the Word 97 rule)
     # What the document needs that the reader or the layout does not do, by name.
     unsupported: Counter = field(default_factory=Counter)
     font_table: dict = field(default_factory=dict)  # name -> {"alt": other names, "family": roman, swiss, ...}

@@ -27,6 +27,7 @@ MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 V = "{urn:schemas-microsoft-com:vml}"
 WPS = "{http://schemas.microsoft.com/office/word/2010/wordprocessingShape}"
 M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
+W14 = "{http://schemas.microsoft.com/office/word/2010/wordml}"
 STRICT_W = "{http://purl.oclc.org/ooxml/wordprocessingml/main}"
 NW = len(W)
 
@@ -206,6 +207,7 @@ class Reader:
         for setting in root.iter(W + "compatSetting"):
             if setting.get(W + "name") == "compatibilityMode":
                 self.doc.compat = _int(setting.get(W + "val"), 15)
+        self.doc.add_spacing = root.find(f"{W}compat/{W}doNotUseHTMLParagraphAutoSpacing") is not None
         if root.find(W + "autoHyphenation") is not None and _on(root.find(W + "autoHyphenation")):
             self.doc.unsupported["automatic hyphenation"] += 1
 
@@ -231,7 +233,12 @@ class Reader:
             name = latin.get("typeface") if latin is not None else ""
             self.theme[which + "HAnsi"] = self.theme[which + "Ascii"] = name or ""
             self.theme[which + "EastAsia"] = east or ""
-            self.theme[which + "Bidi"] = (cs.get("typeface") if cs is not None else "") or ""
+            bidi = cs.get("typeface") if cs is not None else ""
+            if not bidi:  # no complex script font named: the one listed for Arabic stands in
+                for alt in font.findall(A + "font"):
+                    if alt.get("script") == "Arab":
+                        bidi = alt.get("typeface") or ""
+            self.theme[which + "Bidi"] = bidi or ""
 
     # --- properties --------------------------------------------------------------------------------
 
@@ -278,6 +285,8 @@ class Reader:
                 d["highlight"] = child.get(W + "val")
             elif name == "shd":
                 d["shd"] = _fill(child)
+            elif child.tag == W14 + "ligatures":
+                d["liga"] = child.get(W14 + "val") not in (None, "none")
         return d
 
     def ppr(self, el) -> dict:

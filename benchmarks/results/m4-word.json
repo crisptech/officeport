@@ -179,13 +179,13 @@
      "page_break_agreement": 5.6,
      "left_median": 0.03,
      "left_p95": 245.54,
-     "baseline_median": 76.32,
-     "baseline_p95": 238.88,
-     "position_median": 125.82,
+     "baseline_median": 75.9,
+     "baseline_p95": 238.46,
+     "position_median": 125.4,
      "position_p95": 246.0,
-     "picture_mean": 0.16,
-     "picture_worst_quarter": 0.041,
-     "picture_whole_page_mean": 0.557
+     "picture_mean": 0.146,
+     "picture_worst_quarter": 0.045,
+     "picture_whole_page_mean": 0.549
     },
     "libreoffice": {
      "pages": 20,
@@ -240,20 +240,20 @@
      "ref_pages": 20,
      "page_count_equal": true,
      "ref_lines": 1052,
-     "lines_matched": 587,
-     "line_agreement": 55.8,
+     "lines_matched": 620,
+     "line_agreement": 58.9,
      "page_breaks": 19,
-     "page_breaks_same": 2,
-     "page_break_agreement": 10.5,
+     "page_breaks_same": 3,
+     "page_break_agreement": 15.8,
      "left_median": 0.04,
      "left_p95": 0.1,
-     "baseline_median": 170.6,
-     "baseline_p95": 257.57,
-     "position_median": 170.6,
-     "position_p95": 257.57,
-     "picture_mean": 0.078,
-     "picture_worst_quarter": 0.028,
-     "picture_whole_page_mean": 0.547
+     "baseline_median": 114.03,
+     "baseline_p95": 234.0,
+     "position_median": 114.03,
+     "position_p95": 234.0,
+     "picture_mean": 0.145,
+     "picture_worst_quarter": 0.012,
+     "picture_whole_page_mean": 0.573
     },
     "libreoffice": {
      "pages": 20,
@@ -310,13 +310,13 @@
      "page_break_agreement": 100.0,
      "left_median": 0.03,
      "left_p95": 3.71,
-     "baseline_median": 0.51,
-     "baseline_p95": 2.03,
-     "position_median": 0.53,
-     "position_p95": 4.18,
-     "picture_mean": 0.494,
-     "picture_worst_quarter": 0.412,
-     "picture_whole_page_mean": 0.845
+     "baseline_median": 0.93,
+     "baseline_p95": 1.6,
+     "position_median": 0.93,
+     "position_p95": 4.07,
+     "picture_mean": 0.502,
+     "picture_worst_quarter": 0.427,
+     "picture_whole_page_mean": 0.848
     },
     "libreoffice": {
      "pages": 2,
@@ -377,13 +377,13 @@
      "page_break_agreement": 100.0,
      "left_median": 0.06,
      "left_p95": 0.08,
-     "baseline_median": 0.4,
-     "baseline_p95": 1.39,
-     "position_median": 0.44,
-     "position_p95": 2.06,
-     "picture_mean": 0.558,
-     "picture_worst_quarter": 0.424,
-     "picture_whole_page_mean": 0.844
+     "baseline_median": 0.64,
+     "baseline_p95": 1.45,
+     "position_median": 0.67,
+     "position_p95": 1.95,
+     "picture_mean": 0.535,
+     "picture_worst_quarter": 0.429,
+     "picture_whole_page_mean": 0.838
     },
     "libreoffice": {
      "pages": 2,
@@ -442,7 +442,7 @@
    ],
    "engines": {
     "ours": {
-     "pages": 28,
+     "pages": 27,
      "ref_pages": 23,
      "page_count_equal": false,
      "ref_lines": 954,
@@ -453,13 +453,13 @@
      "page_break_agreement": 0.0,
      "left_median": 0.06,
      "left_p95": 430.24,
-     "baseline_median": 0.48,
-     "baseline_p95": 55.8,
-     "position_median": 0.48,
+     "baseline_median": 0.1,
+     "baseline_p95": 56.3,
+     "position_median": 0.12,
      "position_p95": 430.24,
-     "picture_mean": 0.073,
-     "picture_worst_quarter": 0.008,
-     "picture_whole_page_mean": 0.453
+     "picture_mean": 0.078,
+     "picture_worst_quarter": 0.02,
+     "picture_whole_page_mean": 0.472
     },
     "libreoffice": {
      "pages": 29,
@@ -483,7 +483,7 @@
     }
    },
    "ours_report": {
-    "pages": 28,
+    "pages": 27,
     "fonts_asked": [
      "Simplified Arabic",
      "Times New Roman",
@@ -510,24 +510,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "pages": 14,
+     "pages": 11,
      "ref_pages": 11,
-     "page_count_equal": false,
+     "page_count_equal": true,
      "ref_lines": 313,
-     "lines_matched": 175,
-     "line_agreement": 55.9,
+     "lines_matched": 307,
+     "line_agreement": 98.1,
      "page_breaks": 10,
-     "page_breaks_same": 3,
-     "page_break_agreement": 30.0,
+     "page_breaks_same": 10,
+     "page_break_agreement": 100.0,
      "left_median": 0.02,
      "left_p95": 0.11,
-     "baseline_median": 13.18,
-     "baseline_p95": 63.07,
-     "position_median": 13.18,
-     "position_p95": 63.07,
-     "picture_mean": 0.064,
-     "picture_worst_quarter": 0.007,
-     "picture_whole_page_mean": 0.514
+     "baseline_median": 3.05,
+     "baseline_p95": 13.89,
+     "position_median": 3.05,
+     "position_p95": 13.89,
+     "picture_mean": 0.264,
+     "picture_worst_quarter": 0.081,
+     "picture_whole_page_mean": 0.768
     },
     "libreoffice": {
      "pages": 11,
@@ -551,7 +551,7 @@
     }
    },
    "ours_report": {
-    "pages": 14,
+    "pages": 11,
     "fonts_asked": [
      "Calibri",
      "Courier New",
@@ -573,24 +573,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "pages": 50,
+     "pages": 47,
      "ref_pages": 45,
      "page_count_equal": false,
      "ref_lines": 2017,
-     "lines_matched": 731,
-     "line_agreement": 36.2,
+     "lines_matched": 876,
+     "line_agreement": 43.4,
      "page_breaks": 44,
-     "page_breaks_same": 4,
-     "page_break_agreement": 9.1,
-     "left_median": 0.02,
-     "left_p95": 0.34,
-     "baseline_median": 55.13,
-     "baseline_p95": 226.13,
-     "position_median": 55.13,
-     "position_p95": 226.13,
-     "picture_mean": 0.084,
-     "picture_worst_quarter": 0.027,
-     "picture_whole_page_mean": 0.454
+     "page_breaks_same": 6,
+     "page_break_agreement": 13.6,
+     "left_median": 0.09,
+     "left_p95": 0.36,
+     "baseline_median": 13.98,
+     "baseline_p95": 161.12,
+     "position_median": 13.98,
+     "position_p95": 161.13,
+     "picture_mean": 0.135,
+     "picture_worst_quarter": 0.024,
+     "picture_whole_page_mean": 0.508
     },
     "libreoffice": {
      "pages": 46,
@@ -614,7 +614,7 @@
     }
    },
    "ours_report": {
-    "pages": 50,
+    "pages": 47,
     "fonts_asked": [
      "Arial",
      "Calibri",
@@ -646,24 +646,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "pages": 61,
+     "pages": 56,
      "ref_pages": 56,
-     "page_count_equal": false,
+     "page_count_equal": true,
      "ref_lines": 2836,
-     "lines_matched": 420,
-     "line_agreement": 14.8,
+     "lines_matched": 1152,
+     "line_agreement": 40.6,
      "page_breaks": 55,
-     "page_breaks_same": 1,
-     "page_break_agreement": 1.8,
+     "page_breaks_same": 4,
+     "page_break_agreement": 7.3,
      "left_median": 0.02,
-     "left_p95": 0.09,
-     "baseline_median": 0.34,
-     "baseline_p95": 297.75,
-     "position_median": 0.34,
-     "position_p95": 297.75,
-     "picture_mean": 0.071,
-     "picture_worst_quarter": 0.017,
-     "picture_whole_page_mean": 0.444
+     "left_p95": 5.38,
+     "baseline_median": 4.94,
+     "baseline_p95": 41.85,
+     "position_median": 5.01,
+     "position_p95": 43.94,
+     "picture_mean": 0.323,
+     "picture_worst_quarter": -0.088,
+     "picture_whole_page_mean": 0.663
     },
     "libreoffice": {
      "pages": 56,
@@ -687,7 +687,7 @@
     }
    },
    "ours_report": {
-    "pages": 61,
+    "pages": 56,
     "fonts_asked": [
      "Arial",
      "Calibri",
@@ -714,24 +714,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "pages": 23,
+     "pages": 22,
      "ref_pages": 22,
-     "page_count_equal": false,
+     "page_count_equal": true,
      "ref_lines": 656,
-     "lines_matched": 484,
-     "line_agreement": 73.8,
+     "lines_matched": 627,
+     "line_agreement": 95.6,
      "page_breaks": 21,
-     "page_breaks_same": 8,
-     "page_break_agreement": 38.1,
+     "page_breaks_same": 16,
+     "page_break_agreement": 76.2,
      "left_median": 0.02,
-     "left_p95": 0.08,
-     "baseline_median": 27.14,
-     "baseline_p95": 167.67,
-     "position_median": 27.14,
-     "position_p95": 167.67,
-     "picture_mean": 0.09,
-     "picture_worst_quarter": 0.009,
-     "picture_whole_page_mean": 0.594
+     "left_p95": 0.12,
+     "baseline_median": 13.4,
+     "baseline_p95": 39.57,
+     "position_median": 13.4,
+     "position_p95": 39.57,
+     "picture_mean": 0.319,
+     "picture_worst_quarter": 0.075,
+     "picture_whole_page_mean": 0.73
     },
     "libreoffice": {
      "pages": 22,
@@ -755,7 +755,7 @@
     }
    },
    "ours_report": {
-    "pages": 23,
+    "pages": 22,
     "fonts_asked": [
      "Arial",
      "Calibri",
@@ -785,24 +785,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "pages": 59,
+     "pages": 53,
      "ref_pages": 55,
      "page_count_equal": false,
      "ref_lines": 2431,
-     "lines_matched": 400,
-     "line_agreement": 16.5,
+     "lines_matched": 858,
+     "line_agreement": 35.3,
      "page_breaks": 54,
-     "page_breaks_same": 3,
-     "page_break_agreement": 5.6,
+     "page_breaks_same": 9,
+     "page_break_agreement": 16.7,
      "left_median": 0.02,
      "left_p95": 0.09,
-     "baseline_median": 0.4,
-     "baseline_p95": 90.24,
-     "position_median": 0.41,
-     "position_p95": 90.24,
-     "picture_mean": 0.062,
-     "picture_worst_quarter": 0.014,
-     "picture_whole_page_mean": 0.424
+     "baseline_median": 2.58,
+     "baseline_p95": 326.49,
+     "position_median": 2.58,
+     "position_p95": 326.49,
+     "picture_mean": 0.122,
+     "picture_worst_quarter": 0.009,
+     "picture_whole_page_mean": 0.48
     },
     "libreoffice": {
      "pages": 55,
@@ -826,7 +826,7 @@
     }
    },
    "ours_report": {
-    "pages": 59,
+    "pages": 53,
     "fonts_asked": [
      "Arial",
      "Calibri",
@@ -852,24 +852,24 @@
    ],
    "engines": {
     "ours": {
-     "pages": 3,
+     "pages": 2,
      "ref_pages": 2,
-     "page_count_equal": false,
+     "page_count_equal": true,
      "ref_lines": 95,
-     "lines_matched": 46,
-     "line_agreement": 48.4,
+     "lines_matched": 95,
+     "line_agreement": 100.0,
      "page_breaks": 1,
-     "page_breaks_same": 0,
-     "page_break_agreement": 0.0,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
      "left_median": 0.02,
-     "left_p95": 0.1,
-     "baseline_median": 5.63,
-     "baseline_p95": 5.74,
-     "position_median": 5.63,
-     "position_p95": 5.74,
-     "picture_mean": 0.041,
-     "picture_worst_quarter": 0.0,
-     "picture_whole_page_mean": 0.348
+     "left_p95": 0.09,
+     "baseline_median": 1.56,
+     "baseline_p95": 2.05,
+     "position_median": 1.56,
+     "position_p95": 2.05,
+     "picture_mean": 0.43,
+     "picture_worst_quarter": 0.389,
+     "picture_whole_page_mean": 0.716
     },
     "libreoffice": {
      "pages": 2,
@@ -893,7 +893,7 @@
     }
    },
    "ours_report": {
-    "pages": 3,
+    "pages": 2,
     "fonts_asked": [
      "Arial"
     ],
@@ -917,20 +917,20 @@
      "ref_pages": 12,
      "page_count_equal": true,
      "ref_lines": 598,
-     "lines_matched": 469,
-     "line_agreement": 78.4,
+     "lines_matched": 553,
+     "line_agreement": 92.5,
      "page_breaks": 11,
-     "page_breaks_same": 2,
-     "page_break_agreement": 18.2,
+     "page_breaks_same": 10,
+     "page_break_agreement": 90.9,
      "left_median": 0.12,
      "left_p95": 0.2,
-     "baseline_median": 93.09,
-     "baseline_p95": 215.11,
-     "position_median": 93.09,
-     "position_p95": 215.11,
-     "picture_mean": 0.114,
-     "picture_worst_quarter": 0.031,
-     "picture_whole_page_mean": 0.507
+     "baseline_median": 0.07,
+     "baseline_p95": 0.13,
+     "position_median": 0.15,
+     "position_p95": 0.23,
+     "picture_mean": 0.816,
+     "picture_worst_quarter": 0.588,
+     "picture_whole_page_mean": 0.929
     },
     "libreoffice": {
      "pages": 12,
@@ -986,13 +986,13 @@
      "page_break_agreement": null,
      "left_median": 0.02,
      "left_p95": 5.65,
-     "baseline_median": 8.01,
-     "baseline_p95": 66.2,
-     "position_median": 15.62,
-     "position_p95": 66.2,
-     "picture_mean": 0.189,
-     "picture_worst_quarter": 0.189,
-     "picture_whole_page_mean": 0.689
+     "baseline_median": 0.07,
+     "baseline_p95": 3.66,
+     "position_median": 0.39,
+     "position_p95": 8.52,
+     "picture_mean": 0.416,
+     "picture_worst_quarter": 0.416,
+     "picture_whole_page_mean": 0.826
     },
     "libreoffice": {
      "pages": 1,
@@ -1052,13 +1052,13 @@
      "page_break_agreement": null,
      "left_median": 0.02,
      "left_p95": 1.71,
-     "baseline_median": 3.44,
-     "baseline_p95": 5.8,
-     "position_median": 3.56,
-     "position_p95": 5.8,
-     "picture_mean": 0.048,
+     "baseline_median": 3.92,
+     "baseline_p95": 4.07,
+     "position_median": 3.98,
+     "position_p95": 4.34,
+     "picture_mean": 0.052,
      "picture_worst_quarter": 0.0,
-     "picture_whole_page_mean": 0.163
+     "picture_whole_page_mean": 0.165
     },
     "libreoffice": {
      "pages": 1,
@@ -1119,13 +1119,13 @@
      "page_break_agreement": 40.0,
      "left_median": 0.29,
      "left_p95": 0.37,
-     "baseline_median": 7.27,
+     "baseline_median": 7.03,
      "baseline_p95": 262.64,
-     "position_median": 7.54,
+     "position_median": 7.05,
      "position_p95": 262.81,
-     "picture_mean": 0.066,
+     "picture_mean": 0.076,
      "picture_worst_quarter": 0.0,
-     "picture_whole_page_mean": 0.205
+     "picture_whole_page_mean": 0.212
     },
     "libreoffice": {
      "pages": 7,
@@ -1181,20 +1181,20 @@
      "ref_pages": 16,
      "page_count_equal": true,
      "ref_lines": 421,
-     "lines_matched": 363,
-     "line_agreement": 86.2,
+     "lines_matched": 365,
+     "line_agreement": 86.7,
      "page_breaks": 15,
-     "page_breaks_same": 9,
-     "page_break_agreement": 60.0,
+     "page_breaks_same": 11,
+     "page_break_agreement": 73.3,
      "left_median": 0.26,
      "left_p95": 0.34,
-     "baseline_median": 12.17,
-     "baseline_p95": 98.98,
-     "position_median": 12.17,
-     "position_p95": 98.98,
-     "picture_mean": 0.23,
-     "picture_worst_quarter": 0.071,
-     "picture_whole_page_mean": 0.658
+     "baseline_median": 5.98,
+     "baseline_p95": 98.97,
+     "position_median": 5.99,
+     "position_p95": 98.97,
+     "picture_mean": 0.367,
+     "picture_worst_quarter": 0.06,
+     "picture_whole_page_mean": 0.733
     },
     "libreoffice": {
      "pages": 16,
@@ -1258,13 +1258,13 @@
      "page_break_agreement": 57.1,
      "left_median": 0.04,
      "left_p95": 0.32,
-     "baseline_median": 12.02,
+     "baseline_median": 6.35,
      "baseline_p95": 187.46,
-     "position_median": 12.02,
+     "position_median": 6.35,
      "position_p95": 187.46,
-     "picture_mean": 0.148,
-     "picture_worst_quarter": 0.042,
-     "picture_whole_page_mean": 0.613
+     "picture_mean": 0.279,
+     "picture_worst_quarter": -0.021,
+     "picture_whole_page_mean": 0.658
     },
     "libreoffice": {
      "pages": 8,
@@ -1324,20 +1324,20 @@
      "ref_pages": 5,
      "page_count_equal": true,
      "ref_lines": 123,
-     "lines_matched": 112,
-     "line_agreement": 91.1,
+     "lines_matched": 114,
+     "line_agreement": 92.7,
      "page_breaks": 4,
-     "page_breaks_same": 2,
-     "page_break_agreement": 50.0,
+     "page_breaks_same": 3,
+     "page_break_agreement": 75.0,
      "left_median": 0.04,
      "left_p95": 0.13,
-     "baseline_median": 23.62,
-     "baseline_p95": 103.83,
-     "position_median": 23.62,
-     "position_p95": 103.83,
-     "picture_mean": 0.221,
-     "picture_worst_quarter": 0.034,
-     "picture_whole_page_mean": 0.767
+     "baseline_median": 11.9,
+     "baseline_p95": 12.78,
+     "position_median": 11.9,
+     "position_p95": 12.78,
+     "picture_mean": 0.309,
+     "picture_worst_quarter": -0.003,
+     "picture_whole_page_mean": 0.805
     },
     "libreoffice": {
      "pages": 5,
@@ -1389,24 +1389,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "pages": 48,
+     "pages": 45,
      "ref_pages": 43,
      "page_count_equal": false,
      "ref_lines": 1720,
-     "lines_matched": 232,
-     "line_agreement": 13.5,
+     "lines_matched": 235,
+     "line_agreement": 13.7,
      "page_breaks": 42,
      "page_breaks_same": 8,
      "page_break_agreement": 19.0,
      "left_median": 0.04,
-     "left_p95": 231.41,
-     "baseline_median": 0.39,
-     "baseline_p95": 11.6,
-     "position_median": 0.5,
-     "position_p95": 231.41,
-     "picture_mean": 0.089,
-     "picture_worst_quarter": -0.022,
-     "picture_whole_page_mean": 0.549
+     "left_p95": 3.85,
+     "baseline_median": 0.05,
+     "baseline_p95": 11.41,
+     "position_median": 0.21,
+     "position_p95": 93.16,
+     "picture_mean": 0.115,
+     "picture_worst_quarter": -0.017,
+     "picture_whole_page_mean": 0.592
     },
     "libreoffice": {
      "pages": 43,
@@ -1430,7 +1430,7 @@
     }
    },
    "ours_report": {
-    "pages": 48,
+    "pages": 45,
     "fonts_asked": [
      "Arial",
      "Arial Black",
@@ -1462,24 +1462,24 @@
    "doubts": [],
    "engines": {
     "ours": {
-     "pages": 8,
+     "pages": 7,
      "ref_pages": 7,
-     "page_count_equal": false,
+     "page_count_equal": true,
      "ref_lines": 261,
-     "lines_matched": 81,
-     "line_agreement": 31.0,
+     "lines_matched": 261,
+     "line_agreement": 100.0,
      "page_breaks": 6,
-     "page_breaks_same": 0,
-     "page_break_agreement": 0.0,
-     "left_median": 0.05,
-     "left_p95": 0.17,
-     "baseline_median": 92.91,
-     "baseline_p95": 168.11,
-     "position_median": 92.91,
-     "position_p95": 168.11,
-     "picture_mean": 0.055,
-     "picture_worst_quarter": 0.013,
-     "picture_whole_page_mean": 0.529
+     "page_breaks_same": 6,
+     "page_break_agreement": 100.0,
+     "left_median": 0.04,
+     "left_p95": 0.13,
+     "baseline_median": 0.11,
+     "baseline_p95": 11.95,
+     "position_median": 0.14,
+     "position_p95": 11.95,
+     "picture_mean": 0.498,
+     "picture_worst_quarter": -0.033,
+     "picture_whole_page_mean": 0.833
     },
     "libreoffice": {
      "pages": 7,
@@ -1503,7 +1503,7 @@
     }
    },
    "ours_report": {
-    "pages": 8,
+    "pages": 7,
     "fonts_asked": [
      "Arial",
      "Arial Black"
@@ -1533,20 +1533,20 @@
      "ref_pages": 36,
      "page_count_equal": true,
      "ref_lines": 1891,
-     "lines_matched": 1344,
-     "line_agreement": 71.1,
+     "lines_matched": 1254,
+     "line_agreement": 66.3,
      "page_breaks": 35,
-     "page_breaks_same": 20,
-     "page_break_agreement": 57.1,
+     "page_breaks_same": 15,
+     "page_break_agreement": 42.9,
      "left_median": 0.02,
      "left_p95": 0.14,
-     "baseline_median": 3.6,
-     "baseline_p95": 72.22,
-     "position_median": 3.61,
-     "position_p95": 72.22,
-     "picture_mean": 0.36,
-     "picture_worst_quarter": 0.078,
-     "picture_whole_page_mean": 0.643
+     "baseline_median": 0.14,
+     "baseline_p95": 220.31,
+     "position_median": 0.15,
+     "position_p95": 220.31,
+     "picture_mean": 0.413,
+     "picture_worst_quarter": 0.063,
+     "picture_whole_page_mean": 0.669
     },
     "libreoffice": {
      "pages": 36,
@@ -1575,8 +1575,7 @@
      "Aptos",
      "Arial",
      "Arial Black",
-     "Segoe UI",
-     "Times New Roman"
+     "Segoe UI"
     ],
     "fonts_missing": {
      "Aptos": "Arial"
@@ -1603,7 +1602,7 @@
    ],
    "engines": {
     "ours": {
-     "pages": 26,
+     "pages": 24,
      "ref_pages": 19,
      "page_count_equal": false,
      "ref_lines": 1441,
@@ -1614,13 +1613,13 @@
      "page_break_agreement": 27.8,
      "left_median": 376.8,
      "left_p95": 445.88,
-     "baseline_median": 0.25,
-     "baseline_p95": 2.4,
+     "baseline_median": 0.12,
+     "baseline_p95": 3.45,
      "position_median": 376.8,
      "position_p95": 445.88,
-     "picture_mean": 0.038,
+     "picture_mean": 0.077,
      "picture_worst_quarter": -0.003,
-     "picture_whole_page_mean": 0.45
+     "picture_whole_page_mean": 0.485
     },
     "libreoffice": {
      "pages": 19,
@@ -1644,7 +1643,7 @@
     }
    },
    "ours_report": {
-    "pages": 26,
+    "pages": 24,
     "fonts_asked": [
      "Arial",
      "Arial Black",
@@ -1684,20 +1683,20 @@
      "ref_pages": 18,
      "page_count_equal": true,
      "ref_lines": 469,
-     "lines_matched": 290,
-     "line_agreement": 61.8,
+     "lines_matched": 288,
+     "line_agreement": 61.4,
      "page_breaks": 17,
      "page_breaks_same": 17,
      "page_break_agreement": 100.0,
      "left_median": 0.04,
      "left_p95": 0.28,
-     "baseline_median": 8.58,
-     "baseline_p95": 79.03,
-     "position_median": 8.58,
-     "position_p95": 79.03,
-     "picture_mean": 0.135,
-     "picture_worst_quarter": 0.013,
-     "picture_whole_page_mean": 0.68
+     "baseline_median": 6.61,
+     "baseline_p95": 117.49,
+     "position_median": 6.77,
+     "position_p95": 117.49,
+     "picture_mean": 0.182,
+     "picture_worst_quarter": -0.003,
+     "picture_whole_page_mean": 0.699
     },
     "libreoffice": {
      "pages": 18,
@@ -1768,13 +1767,13 @@
      "page_break_agreement": 100.0,
      "left_median": 0.02,
      "left_p95": 0.02,
-     "baseline_median": 0.69,
-     "baseline_p95": 13.13,
-     "position_median": 0.69,
-     "position_p95": 13.13,
-     "picture_mean": 0.388,
-     "picture_worst_quarter": 0.085,
-     "picture_whole_page_mean": 0.82
+     "baseline_median": 0.1,
+     "baseline_p95": 2.13,
+     "position_median": 0.1,
+     "position_p95": 2.13,
+     "picture_mean": 0.69,
+     "picture_worst_quarter": 0.359,
+     "picture_whole_page_mean": 0.925
     },
     "libreoffice": {
      "pages": 3,
@@ -1823,20 +1822,20 @@
      "ref_pages": 5,
      "page_count_equal": true,
      "ref_lines": 261,
-     "lines_matched": 203,
-     "line_agreement": 77.8,
+     "lines_matched": 204,
+     "line_agreement": 78.2,
      "page_breaks": 4,
      "page_breaks_same": 3,
      "page_break_agreement": 75.0,
      "left_median": 0.11,
      "left_p95": 2.21,
-     "baseline_median": 1.27,
-     "baseline_p95": 3.51,
-     "position_median": 1.64,
-     "position_p95": 3.99,
-     "picture_mean": 0.559,
-     "picture_worst_quarter": 0.305,
-     "picture_whole_page_mean": 0.742
+     "baseline_median": 1.32,
+     "baseline_p95": 3.74,
+     "position_median": 1.38,
+     "position_p95": 3.77,
+     "picture_mean": 0.571,
+     "picture_worst_quarter": 0.33,
+     "picture_whole_page_mean": 0.75
     },
     "libreoffice": {
      "pages": 5,
@@ -1896,13 +1895,13 @@
      "page_break_agreement": 100.0,
      "left_median": 0.03,
      "left_p95": 3.01,
-     "baseline_median": 0.52,
-     "baseline_p95": 2.04,
-     "position_median": 0.54,
-     "position_p95": 3.63,
-     "picture_mean": 0.527,
-     "picture_worst_quarter": 0.407,
-     "picture_whole_page_mean": 0.826
+     "baseline_median": 0.93,
+     "baseline_p95": 1.61,
+     "position_median": 0.95,
+     "position_p95": 3.44,
+     "picture_mean": 0.481,
+     "picture_worst_quarter": 0.412,
+     "picture_whole_page_mean": 0.802
     },
     "libreoffice": {
      "pages": 3,
@@ -1944,13 +1943,13 @@
  "totals": {
   "ours": {
    "documents": 26,
-   "page_count_equal": 14,
-   "line_agreement": 37.2,
-   "page_break_agreement": 24.0,
-   "position_median_mean_of_documents": 40.484,
-   "position_p95_mean_of_documents": 144.163,
-   "picture_mean_weighted_by_pages": 0.121,
-   "picture_worst_quarter_mean_of_documents": 0.086
+   "page_count_equal": 19,
+   "line_agreement": 46.9,
+   "page_break_agreement": 33.7,
+   "position_median_mean_of_documents": 27.04,
+   "position_p95_mean_of_documents": 114.483,
+   "picture_mean_weighted_by_pages": 0.234,
+   "picture_worst_quarter_mean_of_documents": 0.137
   },
   "libreoffice": {
    "documents": 26,
@@ -1965,33 +1964,33 @@
  },
  "ours_against_libreoffice": {
   "line_agreement": {
-   "ours_better": 3,
-   "tie": 1,
-   "ours_worse": 22,
+   "ours_better": 8,
+   "tie": 3,
+   "ours_worse": 15,
    "not_compared": 0
   },
   "page_break_agreement": {
-   "ours_better": 1,
-   "tie": 6,
-   "ours_worse": 17,
+   "ours_better": 3,
+   "tie": 10,
+   "ours_worse": 11,
    "not_compared": 2
   },
   "position_median": {
-   "ours_better": 5,
+   "ours_better": 9,
    "tie": 0,
-   "ours_worse": 21,
+   "ours_worse": 17,
    "not_compared": 0
   },
   "position_p95": {
-   "ours_better": 6,
+   "ours_better": 9,
    "tie": 0,
-   "ours_worse": 20,
+   "ours_worse": 17,
    "not_compared": 0
   },
   "picture_mean": {
-   "ours_better": 6,
+   "ours_better": 8,
    "tie": 0,
-   "ours_worse": 20,
+   "ours_worse": 18,
    "not_compared": 0
   },
   "picture_worst_quarter": {
@@ -2002,8 +2001,8 @@
   },
   "page_count_equal": {
    "ours_better": 2,
-   "tie": 15,
-   "ours_worse": 9,
+   "tie": 20,
+   "ours_worse": 4,
    "not_compared": 0
   }
  }

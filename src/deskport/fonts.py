@@ -50,7 +50,7 @@ class Face:
         self.embeddable = m.outlines == 1 and m.fs_type & 0x000F != 2
         self.used: dict[int, str] = {}  # glyph id -> text, for the PDF
         self._chars: dict[str, tuple[int, int]] = {}
-        self._words: dict[tuple[str, bool], tuple[int, tuple, tuple]] = {}
+        self._words: dict[tuple[str, bool, bool], tuple[int, tuple, tuple, tuple]] = {}
 
     def has(self, ch: str) -> bool:
         return self.char(ch)[0] != 0
@@ -62,16 +62,19 @@ class Face:
             found = self._chars[ch] = (glyphs[0], advances[0])
         return found
 
-    def measure(self, text: str, kern: bool = False) -> tuple[int, tuple, tuple]:
-        """(width in font units, glyph ids, advances) of a piece of text, one glyph per character."""
-        key = (text, kern)
+    def measure(self, text: str, kern: bool = False, ligatures: bool = False) -> tuple[int, tuple, tuple, tuple]:
+        """(width in font units, glyph ids, advances, the text of each glyph) of a piece of text."""
+        key = (text, kern, ligatures)
         found = self._words.get(key)
         if found is None:
-            if kern:
-                glyphs, advances, _clusters = self.font.shape(text, kern=True)
+            if kern or ligatures:
+                glyphs, advances, clusters = self.font.shape(text, kern=kern, ligatures=ligatures)
+                ends = [*clusters[1:], len(text)]
+                chars = tuple(text[a:b] for a, b in zip(clusters, ends, strict=True))
             else:
                 glyphs, advances = self.font.advances(text)
-            found = (sum(advances), tuple(glyphs), tuple(advances))
+                chars = tuple(text)
+            found = (sum(advances), tuple(glyphs), tuple(advances), chars)
             if len(self._words) < 400_000:
                 self._words[key] = found
         return found
