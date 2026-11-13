@@ -1,0 +1,25 @@
+# build output
+target/
+dist/
+build/
+*.egg-info/
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# local scratch (corpus copies, rendered pages, other engines' output), logs and secrets
+work/
+*.log
+.env*
+!.env.example
+*.key
+*.pem
+
+# editor and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
