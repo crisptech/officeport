@@ -17,4 +17,6 @@
 - Table rows are taller by the width of the line above them, and a row that continues on the next page is closed and opened again with its lines.
 - A style that brings its own list level takes that level's indents instead of the indent it inherits.
 - An empty paragraph that only carries a page or section break stays at the foot of a full page instead of taking a blank page of its own.
+- After a manual page break the next paragraph starts without its space before, as Word 2013 and later place it.
+- On a page with footnotes the last line of a paragraph moves to the next page when the paragraph's space after does not fit above the footnotes.
 - `benchmarks/diff.py --first`: for each document the first line where a PDF departs from Word's, and the pages lost after it.

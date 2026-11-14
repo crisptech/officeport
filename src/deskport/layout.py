@@ -970,7 +970,7 @@ class Layout:
             while i < n:
                 f = frags[i]
                 if f.break_before and i > start:
-                    next_dropped = f.break_before == "para"
+                    next_dropped = self.doc.compat >= 15 or f.break_before == "para"
                     break
                 before = f.before if (i > start or not natural) else 0.0
                 fresh = [note for note in f.notes if note not in seen]
@@ -980,7 +980,11 @@ class Layout:
                         extra += RowFrag.stack_height(self.note_frags(note, width))
                     if not seen:
                         extra += self.note_separator()
-                if y + before + f.height + notes_height + extra > bottom + EPS and i > start and not f.hangs:
+                # Above footnotes, the last line of a paragraph needs room for the paragraph's space
+                # after as well (measured: two lines moved to the next page with 30 pt left above the
+                # separator, 11 pt after); without footnotes the space after may hang over the edge.
+                tail = f.after if notes_height + extra > 0 and isinstance(f, LineFrag) else 0.0
+                if y + before + f.height + tail + notes_height + extra > bottom + EPS and i > start and not f.hangs:
                     if f.splittable:
                         parts = f.split(bottom - notes_height - y - before)
                         if parts is not None:
@@ -1006,6 +1010,7 @@ class Layout:
                 i += 1
                 if f.section_after is not None:
                     if f.section_after == "page":
+                        next_dropped = self.doc.compat >= 15
                         break
                     section_index = min(section_index + 1, len(sections) - 1)
                     new_section = sections[section_index]

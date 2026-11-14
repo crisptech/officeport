@@ -79,6 +79,45 @@ def test_page_break_before_drops_the_space_before(tmp_path, arial):
     assert texts(pages[1])[0][1] == pytest.approx(72 + first_baseline(arial), abs=0.001)
 
 
+def test_a_manual_page_break_drops_the_space_before_of_what_follows(tmp_path, arial):
+    # A heading with 12 points before, after a paragraph that holds only a page break: Word's
+    # baseline is at the top of the text area (86.42 in a document with a 70.9 point top).
+    body = para("one") + '<w:p><w:r><w:br w:type="page"/></w:r></w:p>' + para("two", '<w:spacing w:before="240"/>')
+    pages = pages_of(tmp_path, body)
+    assert len(pages) == 2
+    assert texts(pages[1])[0][1] == pytest.approx(72 + first_baseline(arial), abs=0.001)
+
+
+FOOTNOTES = (f'<?xml version="1.0" encoding="UTF-8"?><w:footnotes {NS}>'
+             '<w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote>'
+             '<w:footnote w:id="1"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t>note</w:t></w:r></w:p></w:footnote></w:footnotes>')
+FOOTNOTE_RELS = ('<?xml version="1.0" encoding="UTF-8"?>'
+                 '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                 '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" '
+                 'Target="styles.xml"/>'
+                 '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" '
+                 'Target="settings.xml"/>'
+                 '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" '
+                 'Target="footnotes.xml"/></Relationships>')
+
+
+def test_above_footnotes_a_paragraph_needs_room_for_its_space_after(tmp_path, arial):
+    # Without footnotes the 50th line fits and its 12 points after hang over the edge. With a
+    # footnote on the page (the separator and one line of note take two lines) 48 lines fit, and
+    # the paragraph that would be the 48th moves to the next page because its space after does not.
+    line = line_height(arial)
+    room = 841.9 - 144
+    assert 50 * line < room < 50 * line + 12 and 48 * line < room - 2 * line < 48 * line + 12
+    after = para("last", '<w:spacing w:after="240"/>') + para("next")
+    plain = pages_of(tmp_path, "".join(para(f"line{k}") for k in range(49)) + after)
+    assert [len(texts(p)) for p in plain] == [50, 1]
+    noted = ('<w:p><w:r><w:t>line0</w:t></w:r><w:r><w:rPr><w:vertAlign w:val="superscript"/></w:rPr>'
+             '<w:footnoteReference w:id="1"/></w:r></w:p>')
+    body = noted + "".join(para(f"line{k}") for k in range(1, 47)) + after
+    pages = pages_of(tmp_path, body, extra={"word/footnotes.xml": FOOTNOTES, "word/_rels/document.xml.rels": FOOTNOTE_RELS})
+    assert [t for _x, _y, t in texts(pages[1])] == ["last", "next"]
+
+
 def test_a_section_starts_with_the_space_before_less_the_space_after_before_it(tmp_path, arial):
     # 24 points before, after a section that ends with 4 points after: 20 points (Word: 115.46 - 95.42).
     end = f'<w:p><w:pPr><w:spacing w:after="80"/>{SECTION}</w:pPr><w:r><w:t>one</w:t></w:r></w:p>'
