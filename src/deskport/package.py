@@ -27,7 +27,7 @@ def parse_xml(data: bytes) -> ET.Element:
     if any(mark in data for mark in _DOCTYPES):
         raise DeskportError("The document's XML has a document type declaration")
     try:
-        return ET.fromstring(data)  # noqa: S314 - no DOCTYPE, so no entity expansion
+        return ET.fromstring(data)
     except (ET.ParseError, expat.ExpatError, ValueError, RecursionError, LookupError) as e:
         raise DeskportError(f"The document's XML cannot be read ({type(e).__name__})") from None
 

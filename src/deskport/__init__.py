@@ -6,12 +6,16 @@ Text is measured by typeport; the PDF is written through bookport's PDF writer.
 
 from __future__ import annotations
 
+import os
+import struct
 from pathlib import Path
+
+import typeport
 
 from .errors import DeskportError
 
 __version__ = "0.0.1"
-__all__ = ["DeskportError", "convert", "__version__"]
+__all__ = ["DeskportError", "__version__", "convert"]
 
 
 def convert(source: str | Path, target: str | Path | None = None) -> dict:
@@ -25,10 +29,18 @@ def convert(source: str | Path, target: str | Path | None = None) -> dict:
     from .fonts import FontBook
 
     doc = docx.read(source)
-    pages, engine = layout.layout(doc, FontBook(doc.font_table))
     out = pdf.PdfOut(source)
+    try:
+        pages, engine = layout.layout(doc, FontBook(doc.font_table))
+        data = out.write(pages) if target is not None else b""
+    except (ArithmeticError, LookupError, TypeError, ValueError, AttributeError, RecursionError, MemoryError,
+            struct.error, typeport.TypeportError) as e:
+        # Values in a damaged document that the layout cannot work with: an error for the
+        # person, not a crash. DESKPORT_DEBUG=1 shows where it happened.
+        if os.environ.get("DESKPORT_DEBUG"):
+            raise
+        raise DeskportError(f"The document cannot be laid out ({type(e).__name__})") from None
     if target is not None:
-        data = out.write(pages)
         Path(target).write_bytes(data)
     unsupported = dict(doc.unsupported)
     for name, count in {**engine.fonts.notes, **out.notes}.items():

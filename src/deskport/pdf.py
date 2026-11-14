@@ -156,7 +156,7 @@ class PdfOut:
                     run_start, run = g, [adv]
             if run_start is not None:
                 widths += [run_start, run]
-            tag = "".join(chr(65 + (b % 26)) for b in hashlib.md5(f.name.encode() + bytes(str(gids), "ascii")).digest()[:6])  # noqa: S324
+            tag = "".join(chr(65 + (b % 26)) for b in hashlib.md5(f.name.encode() + bytes(str(gids), "ascii")).digest()[:6])
             base = f"{tag}+{f.name}"
             flags = 4 | (1 if f.fixed else 0) | (64 if f.italic_angle else 0) | (262144 if f.bold else 0)
             descriptor = w.add({

@@ -493,6 +493,7 @@
      "Simplified Arabic": "Times New Roman"
     },
     "unsupported": {
+     "complex script characters (no joining, no right-to-left order)": 40537,
      "floating picture": 2,
      "floating table": 1,
      "right-to-left paragraph": 296
@@ -630,7 +631,8 @@
      "TimesNewRoman": "Times New Roman"
     },
     "unsupported": {
-     "paragraph shading": 47
+     "paragraph shading": 47,
+     "table header rows repeated on each page": 1
     }
    }
   },
@@ -698,6 +700,7 @@
     "fonts_missing": {},
     "unsupported": {
      "paragraph shading": 2,
+     "table header rows repeated on each page": 1,
      "vertically merged cells": 18
     }
    }
@@ -835,7 +838,8 @@
     ],
     "fonts_missing": {},
     "unsupported": {
-     "paragraph shading": 185
+     "paragraph shading": 185,
+     "table header rows repeated on each page": 1
     }
    }
   },
@@ -1159,6 +1163,7 @@
      "floating picture": 4,
      "paragraph borders at the sides": 11,
      "paragraph shading": 11,
+     "table header rows repeated on each page": 2,
      "text box": 1
     }
    }
@@ -1302,6 +1307,7 @@
      "floating picture": 2,
      "floating table": 2,
      "paragraph shading": 1,
+     "table header rows repeated on each page": 8,
      "text frame (framePr)": 1
     }
    }
@@ -1442,6 +1448,7 @@
     },
     "unsupported": {
      "numbering format cardinalText": 1,
+     "table header rows repeated on each page": 1,
      "table style: conditional formatting": 3,
      "text box": 15
     }
@@ -1647,6 +1654,7 @@
     ],
     "fonts_missing": {},
     "unsupported": {
+     "complex script characters (no joining, no right-to-left order)": 23791,
      "floating picture": 3,
      "floating picture or shape (VML)": 7,
      "floating shape or chart": 2,
@@ -1998,5 +2006,183 @@
    "ours_worse": 4,
    "not_compared": 0
   }
+ },
+ "speed": {
+  "method": "fresh process per document, engines taking turns, 3 runs each, medians, seconds",
+  "documents": [
+   {
+    "name": "001-un-a-79-500-en",
+    "pages": 19,
+    "ours_seconds": 0.421,
+    "libreoffice_seconds": 1.567
+   },
+   {
+    "name": "002-un-a-hrc-58-10-en",
+    "pages": 20,
+    "ours_seconds": 0.438,
+    "libreoffice_seconds": 1.353
+   },
+   {
+    "name": "003-un-s-2025-100-en",
+    "pages": 2,
+    "ours_seconds": 0.287,
+    "libreoffice_seconds": 1.234
+   },
+   {
+    "name": "004-un-s-2025-102-zh",
+    "pages": 2,
+    "ours_seconds": 0.303,
+    "libreoffice_seconds": 1.268
+   },
+   {
+    "name": "005-un-a-hrc-58-10-ar",
+    "pages": 23,
+    "ours_seconds": 0.476,
+    "libreoffice_seconds": 1.577
+   },
+   {
+    "name": "006-oasis-docbook-v5-2-cs01",
+    "pages": 11,
+    "ours_seconds": 0.33,
+    "libreoffice_seconds": 1.267
+   },
+   {
+    "name": "007-oasis-sqrap-v1-0-cs01",
+    "pages": 45,
+    "ours_seconds": 0.697,
+    "libreoffice_seconds": 1.785
+   },
+   {
+    "name": "008-oasis-ecf-v4",
+    "pages": 56,
+    "ours_seconds": 0.646,
+    "libreoffice_seconds": 2.064
+   },
+   {
+    "name": "009-oasis-new-in-odata-v4",
+    "pages": 22,
+    "ours_seconds": 0.336,
+    "libreoffice_seconds": 1.31
+   },
+   {
+    "name": "010-oasis-odata-v4-01-part2-url-conventions",
+    "pages": 55,
+    "ours_seconds": 0.547,
+    "libreoffice_seconds": 2.022
+   },
+   {
+    "name": "011-oasis-odata-v4-01-part3-csdl",
+    "pages": 2,
+    "ours_seconds": 0.244,
+    "libreoffice_seconds": 1.147
+   },
+   {
+    "name": "012-unep-chairs-draft-text-proposal-13-august",
+    "pages": 12,
+    "ours_seconds": 0.33,
+    "libreoffice_seconds": 1.349
+   },
+   {
+    "name": "013-defra-declaration-authorisation-english-only",
+    "pages": 1,
+    "ours_seconds": 0.235,
+    "libreoffice_seconds": 1.106
+   },
+   {
+    "name": "014-defra-declaration-authorisation-english-and",
+    "pages": 1,
+    "ours_seconds": 0.239,
+    "libreoffice_seconds": 0.908
+   },
+   {
+    "name": "015-forestry-220921-smallwoodlandmanagement-plan",
+    "pages": 6,
+    "ours_seconds": 0.386,
+    "libreoffice_seconds": 2.005
+   },
+   {
+    "name": "016-ofsted-ey-health-declaration-form",
+    "pages": 16,
+    "ours_seconds": 0.324,
+    "libreoffice_seconds": 1.383
+   },
+   {
+    "name": "017-ofsted-sc-health-declaration-form",
+    "pages": 8,
+    "ours_seconds": 0.276,
+    "libreoffice_seconds": 1.242
+   },
+   {
+    "name": "018-wipo-a-65-1-en",
+    "pages": 5,
+    "ours_seconds": 0.278,
+    "libreoffice_seconds": 1.142
+   },
+   {
+    "name": "019-wipo-a-65-5-en",
+    "pages": 43,
+    "ours_seconds": 0.446,
+    "libreoffice_seconds": 1.907
+   },
+   {
+    "name": "020-wipo-a-68-2-en",
+    "pages": 7,
+    "ours_seconds": 0.289,
+    "libreoffice_seconds": 1.165
+   },
+   {
+    "name": "021-wipo-a-68-7-en",
+    "pages": 36,
+    "ours_seconds": 0.448,
+    "libreoffice_seconds": 2.868
+   },
+   {
+    "name": "022-wipo-a-68-8-ar",
+    "pages": 19,
+    "ours_seconds": 0.398,
+    "libreoffice_seconds": 1.851
+   },
+   {
+    "name": "023-wipo-a-68-8-zh",
+    "pages": 18,
+    "ours_seconds": 0.385,
+    "libreoffice_seconds": 1.784
+   },
+   {
+    "name": "024-govuk-request-flexible-working-docx-form",
+    "pages": 3,
+    "ours_seconds": 0.24,
+    "libreoffice_seconds": 1.081
+   },
+   {
+    "name": "025-usda-nims-ics-209-form",
+    "pages": 5,
+    "ours_seconds": 0.328,
+    "libreoffice_seconds": 1.491
+   },
+   {
+    "name": "026-un-s-2025-110-en",
+    "pages": 2,
+    "ours_seconds": 0.27,
+    "libreoffice_seconds": 1.231
+   }
+  ],
+  "failures": 0,
+  "median_of_documents": {
+   "ours": 0.33,
+   "libreoffice": 1.351
+  },
+  "total": {
+   "ours": 9.6,
+   "libreoffice": 39.11
+  },
+  "ours_faster_in": 26,
+  "compared": 26
+ },
+ "sizes": {
+  "deskport_python_bytes": 117770,
+  "typeport_python_and_library_bytes": 272637,
+  "libreoffice_install_bytes": 722614505,
+  "note": "deskport also needs bookport's PDF writer, which Latheport already ships, and the fonts of the system"
  }
 }

@@ -15,8 +15,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the scripts run with python -I
 
-from common import DEFAULT_CORPUS, WORK, pairs  # noqa: E402
-from scoring import extract  # noqa: E402
+from common import DEFAULT_CORPUS, WORK, pairs
+from scoring import extract
 
 
 def main() -> int:

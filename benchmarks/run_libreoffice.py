@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the scripts run with python -I
 
-from common import DEFAULT_CORPUS, WORK, libreoffice_to_pdf, pairs  # noqa: E402
+from common import DEFAULT_CORPUS, WORK, libreoffice_to_pdf, pairs
 
 
 def main() -> int:

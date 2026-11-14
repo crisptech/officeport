@@ -47,8 +47,25 @@ def _complex(ch: str) -> bool:
 class Format:
     """What the layout needs of a run's properties, worked out once per distinct set."""
 
-    __slots__ = ("rp", "size", "bold", "italic", "color", "underline", "strike", "caps", "small_caps", "vert",
-                 "spacing", "kern", "liga", "raise_", "faces", "hint_ea", "scale")
+    __slots__ = (
+        "bold",
+        "caps",
+        "color",
+        "faces",
+        "hint_ea",
+        "italic",
+        "kern",
+        "liga",
+        "raise_",
+        "rp",
+        "scale",
+        "size",
+        "small_caps",
+        "spacing",
+        "strike",
+        "underline",
+        "vert",
+    )
 
     def __init__(self, rp: dict):
         self.rp = rp
@@ -74,7 +91,7 @@ class Format:
 class Atom:
     """An unbreakable piece of a line: a word ("w"), spaces ("s"), a tab, a break ("br") or a picture ("img")."""
 
-    __slots__ = ("kind", "text", "width", "face", "size", "fmt", "glyphs", "advances", "brk", "extra", "rise", "chars")
+    __slots__ = ("advances", "brk", "chars", "extra", "face", "fmt", "glyphs", "kind", "rise", "size", "text", "width")
 
     def __init__(self, kind, text="", width=0.0, face=None, size=0.0, fmt=None, glyphs=(), advances=(), brk=False,
                  extra=None, rise=0.0, chars=()):
@@ -95,8 +112,23 @@ class Atom:
 class LineFrag:
     """One line of a paragraph, ready to be placed."""
 
-    __slots__ = ("height", "before", "after", "ops", "para", "index", "count", "widow", "keep_lines", "keep_next",
-                 "break_before", "notes", "section_after", "baseline", "unnumbered")
+    __slots__ = (
+        "after",
+        "baseline",
+        "before",
+        "break_before",
+        "count",
+        "height",
+        "index",
+        "keep_lines",
+        "keep_next",
+        "notes",
+        "ops",
+        "para",
+        "section_after",
+        "unnumbered",
+        "widow",
+    )
     splittable = False
 
     def __init__(self, height: float, baseline: float, ops: list):
@@ -128,9 +160,27 @@ class LineFrag:
 class RowFrag:
     """One table row: cells side by side, each a stack of fragments."""
 
-    __slots__ = ("height", "before", "after", "cells", "x", "min_height", "exact", "cant_split", "keep_next",
-                 "break_before", "notes", "section_after", "para", "index", "count", "widow", "keep_lines", "top_edge",
-                 "bottom_edge")
+    __slots__ = (
+        "after",
+        "before",
+        "bottom_edge",
+        "break_before",
+        "cant_split",
+        "cells",
+        "count",
+        "exact",
+        "height",
+        "index",
+        "keep_lines",
+        "keep_next",
+        "min_height",
+        "notes",
+        "para",
+        "section_after",
+        "top_edge",
+        "widow",
+        "x",
+    )
 
     def __init__(self, x: float, cells: list, min_height: float, exact: bool, cant_split: bool):
         self.x = x
@@ -260,6 +310,7 @@ class Layout:
                 slot = "eastAsia"
             elif _complex(ch):
                 slot = "cs"
+                self.unsupported["complex script characters (no joining, no right-to-left order)"] += 1
             else:
                 slot = "hAnsi"
             face = self.face_for(fmt, slot)
@@ -351,9 +402,7 @@ class Layout:
         ch = text[k]
         if ch in " \t\n￼" or ch in _DASHES:
             return True
-        if _east_asian(ch) or (k + 1 < len(text) and (_east_asian(text[k + 1]) or text[k + 1] == "￼")):
-            return True
-        return False
+        return bool(_east_asian(ch) or k + 1 < len(text) and (_east_asian(text[k + 1]) or text[k + 1] == "￼"))
 
     # --- paragraphs --------------------------------------------------------------------------------
 
@@ -585,7 +634,7 @@ class Layout:
                     leader = entry[3] if len(entry) > 3 else "none"
                     if leader in ("dot", "hyphen", "underscore", "middleDot") and entry[2] > 0:
                         ch = {"dot": ".", "hyphen": "-", "underscore": "_", "middleDot": "·"}[leader]
-                        units, glyphs, advances, _chars = face.measure(ch)
+                        units, glyphs, _advances, _chars = face.measure(ch)
                         # Word spaces leader characters in whole device units of 1/600 inch.
                         step = round(units * a.size / face.upm * 600 / 72) * 72 / 600
                         count = int((entry[2] + EPS) / step) if step > 0 else 0
@@ -748,7 +797,6 @@ class Layout:
             first = row.cells[0].blocks[0] if row.cells and row.cells[0].blocks else None
             frag.keep_next = isinstance(first, Paragraph) and bool(first.pp.get("keepNext"))
             if row.header and r == 0 and count > 1:
-                self.unsupported["repeated table header rows"] += 0  # counted when a table crosses a page
                 frag.keep_next = True
             rows.append(frag)
         return rows

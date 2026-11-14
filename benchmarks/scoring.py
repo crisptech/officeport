@@ -188,7 +188,7 @@ def extract(path: Path, cache: Path | None = None) -> Extract:
         key = cache / f"{path.parent.name}-{path.stem}-{st.st_size}-{st.st_mtime_ns}.pickle"
         if key.exists():
             with open(key, "rb") as f:
-                return pickle.load(f)  # noqa: S301 - our own cache file
+                return pickle.load(f)
     pdf = pdfium.PdfDocument(str(path))
     lines, sizes, pictures = [], [], []
     for page in pdf:

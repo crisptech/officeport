@@ -18,9 +18,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the scripts run with python -I
 
-from common import DEFAULT_CORPUS, WORK, pairs  # noqa: E402
+from common import DEFAULT_CORPUS, WORK, pairs
 
-import deskport  # noqa: E402
+import deskport
 
 
 def main() -> int:

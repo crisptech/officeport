@@ -17,8 +17,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # the scripts run with python -I
 
-from common import DEFAULT_CORPUS, ROOT, WORK, pairs  # noqa: E402
-from scoring import extract, score, shifted_copy  # noqa: E402
+from common import DEFAULT_CORPUS, ROOT, WORK, pairs
+from scoring import extract, score, shifted_copy
 
 ENGINES = ("ours", "libreoffice")
 FOLDERS = {"ours": "ours", "libreoffice": "lo"}

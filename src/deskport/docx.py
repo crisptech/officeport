@@ -551,6 +551,8 @@ class Reader:
                 self.doc.unsupported["section: " + name] += 1
         if s.columns > 1:
             self.doc.unsupported["text columns"] += 1
+        if s.grid_pitch:
+            self.doc.unsupported["lines snapped to the document grid"] += 1
         if s.left + s.right + s.gutter > s.page_width - 36 or abs(s.top) + abs(s.bottom) > s.page_height - 36:
             s.left = s.right = s.top = s.bottom = 72.0
             s.gutter = 0.0
@@ -911,6 +913,8 @@ class Reader:
                         row.cant_split = _on(child)
                     elif name == "tblHeader":
                         row.header = _on(child)
+                        if row.header:
+                            self.doc.unsupported["table header rows repeated on each page"] += 1
                     elif name == "gridBefore":
                         skip = _int(child.get(W + "val"))
             row.before = sum(grid[:skip])
