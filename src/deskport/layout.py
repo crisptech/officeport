@@ -22,7 +22,7 @@ import re
 import typeport
 
 from .fonts import FontBook
-from .model import Document, Paragraph, Section, Table
+from .model import Document, Floating, Paragraph, Section, Table
 
 EPS = 0.01
 SUPER_SCALE = 0.65
@@ -140,6 +140,7 @@ class LineFrag:
         "before",
         "break_before",
         "count",
+        "floats",
         "height",
         "index",
         "keep_lines",
@@ -173,6 +174,7 @@ class LineFrag:
         self.keep_next = False
         self.break_before = False
         self.notes: list = []
+        self.floats: tuple = ()  # the floating objects anchored in this line
         self.section_after = None
         self.unnumbered = False
 
@@ -246,6 +248,7 @@ class RowFrag:
         return max(tallest, self.min_height) + self.top_width
 
     hangs = False
+    floats = ()
 
     @property
     def splittable(self) -> bool:
@@ -439,6 +442,8 @@ class Layout:
                 out.append(Atom("br", "", 0.0, self.face_for(fmt, "ascii"), fmt.size, fmt, extra=it.data))
             elif kind == "img":
                 out.append(Atom("img", "", it.data.width, self.face_for(fmt, "ascii"), fmt.size, fmt, brk=True, extra=it.data))
+            elif kind == "anchor":
+                out.append(Atom("anchor", "", 0.0, self.face_for(fmt, "ascii"), fmt.size, fmt, extra=it.data))
             pos += n
         return out
 
@@ -566,6 +571,10 @@ class Layout:
                     give = 0.0
                     i += 1
                     continue
+                if kind == "anchor":
+                    line.append([i, x, 0.0])
+                    i += 1
+                    continue
                 if kind == "s":
                     line.append([i, x, a.width])
                     x += a.width
@@ -661,6 +670,7 @@ class Layout:
             above = descent = floor = 0.0  # above the baseline: external leading and ascent together
             ops: list = []
             notes = []
+            floats = []
             run = None  # the text operation being built: [x, face, size, color, rise, spacing, glyphs, text, end x]
             moved = 0.0
             for k, entry in enumerate(line):
@@ -668,6 +678,9 @@ class Layout:
                 x = entry[1] + shift + moved
                 kind = a.kind
                 face = a.face
+                if kind == "anchor":
+                    floats.append(a.extra)
+                    continue
                 if kind == "img":
                     above = max(above, a.extra.height + face.gap * a.size)
                     if a.extra.kind == "line":
@@ -763,6 +776,7 @@ class Layout:
             frag.widow = pp.get("widowControl", True)
             frag.keep_lines = pp.get("keepLines", False)
             frag.notes = notes
+            frag.floats = tuple(floats)
             if break_next:
                 frag.break_before = True
             break_next = ended in ("page", "column")
@@ -1000,6 +1014,8 @@ class Layout:
             start = i
             notes_height = 0.0
             seen: set = set()
+            zones: list = []  # (top, bottom) that text keeps clear of on this page
+            para_top = (0, top)
             next_natural = False
             next_dropped = False
             new_section = None
@@ -1020,13 +1036,17 @@ class Layout:
                 # after as well (measured: two lines moved to the next page with 30 pt left above the
                 # separator, 11 pt after); without footnotes the space after may hang over the edge.
                 tail = f.after if notes_height + extra > 0 and isinstance(f, LineFrag) else 0.0
-                if y + before + f.height + tail + notes_height + extra > bottom + EPS and i > start and not f.hangs:
+                at = y + before
+                for zone_top, zone_bottom in zones:
+                    if at < zone_bottom - EPS and at + f.height > zone_top + EPS:
+                        at = zone_bottom
+                if at + f.height + tail + notes_height + extra > bottom + EPS and i > start and not f.hangs:
                     if f.splittable:
-                        parts = f.split(bottom - notes_height - y - before)
+                        parts = f.split(bottom - notes_height - at)
                         if parts is not None:
                             frags[i:i + 1] = parts
                             n += 1
-                            placed.append((parts[0], y + before, [], 0.0))
+                            placed.append((parts[0], at, [], 0.0))
                             i += 1
                             next_natural = True
                             break
@@ -1039,11 +1059,25 @@ class Layout:
                     i = j
                     next_natural = True
                     break
-                placed.append((f, y + before, fresh, extra))
+                placed.append((f, at, fresh, extra))
                 seen.update(fresh)
                 notes_height += extra
-                y += before + f.height + f.after
+                y = at + f.height + f.after
                 i += 1
+                if f.floats:
+                    if f.index == 0:
+                        para_top = (f.para, at)
+                    for fl in f.floats:
+                        if fl.wrap == "none" or fl.behind or fl.kind == "line":
+                            continue
+                        if fl.width < width / 2:
+                            self.unsupported["text beside a floating object"] += 1
+                            continue
+                        _x, top_edge, _w, height = self.float_box(fl, section, at, para_top[1] if para_top[0] == f.para else top,
+                                                                  fl.height)
+                        zones.append((top_edge - fl.dist[0], top_edge + height + fl.dist[1]))
+                elif f.index == 0 and isinstance(f, LineFrag):
+                    para_top = (f.para, at)
                 if f.section_after is not None:
                     if f.section_after == "page":
                         next_dropped = self.doc.compat >= 15
@@ -1075,6 +1109,52 @@ class Layout:
             if len(pages) > MAX_PAGES:
                 break
         return pages
+
+    @staticmethod
+    def float_box(fl: Floating, section: Section, line_top: float, para_top: float, height: float) -> tuple:
+        """(x, y, width, height) of a floating object on its page (20.4.3.4, 20.4.3.5)."""
+        page_width, page_height = section.page_width, section.page_height
+        text_width = page_width - section.left - section.right
+        top, bottom = abs(section.top), abs(section.bottom)
+        width = fl.width or text_width
+        left, across = {"page": (0.0, page_width), "leftMargin": (0.0, section.left), "insideMargin": (0.0, section.left),
+                        "rightMargin": (page_width - section.right, section.right),
+                        "outsideMargin": (page_width - section.right, section.right)}.get(fl.h_rel, (section.left, text_width))
+        up, down = {"page": (0.0, page_height), "margin": (top, page_height - top - bottom), "topMargin": (0.0, top),
+                    "insideMargin": (0.0, top), "bottomMargin": (page_height - bottom, bottom),
+                    "outsideMargin": (page_height - bottom, bottom), "line": (line_top, 0.0)}.get(fl.v_rel, (para_top, 0.0))
+        if fl.h_align:
+            x = left + {"center": (across - width) / 2, "right": across - width, "outside": across - width}.get(fl.h_align, 0.0)
+        else:
+            x = left + fl.h_off
+        if fl.v_align:
+            y = up + {"center": (down - height) / 2, "bottom": down - height, "outside": down - height}.get(fl.v_align, 0.0)
+        else:
+            y = up + fl.v_off
+        return x, y, width, height
+
+    def emit_floats(self, frag, section: Section, line_top: float, para_top: float, under: list, over: list) -> None:
+        """Draws the floating objects anchored in a line: behind the text or in front of it."""
+        for fl in frag.floats:
+            out = under if fl.behind else over
+            if fl.kind == "textbox":
+                left, top, right, bottom = fl.insets
+                frags = self.blocks(fl.blocks, max((fl.width or section.page_width - section.left - section.right) - left - right, 4.0))
+                content = RowFrag.stack_height(frags)
+                x, y, _width, height = self.float_box(fl, section, line_top, para_top, fl.height or content + top + bottom)
+                room = height - top - bottom
+                y += top + (max(0.0, (room - content) / 2) if fl.valign == "center" else
+                            max(0.0, room - content) if fl.valign == "bottom" else 0.0)
+                for inner in frags:
+                    y += inner.before
+                    inner.emit(out, x + left, y)
+                    y += inner.height + inner.after
+                continue
+            x, y, width, height = self.float_box(fl, section, line_top, para_top, fl.height)
+            if fl.kind == "picture":
+                out.append(("I", x, y, width, height, fl.part))
+            elif fl.kind == "line":
+                out.append(("L", x, y, x + width, y + height, 0.75, None))
 
     def note_separator(self) -> float:
         """The room the footnote separator takes: one line of the document's default text."""
@@ -1114,7 +1194,15 @@ class Layout:
         width = section.page_width - section.left - section.right
         note_ids = []
         notes_height = 0.0
+        under: list = []
+        over: list = []
+        para_top = (0, page["top"])
         for frag, y, fresh, extra in page["placed"]:
+            if isinstance(frag, LineFrag):
+                if frag.index == 0:
+                    para_top = (frag.para, y)
+                if frag.floats:
+                    self.emit_floats(frag, section, y, para_top[1] if para_top[0] == frag.para else page["top"], under, over)
             frag.emit(ops, x, y)
             note_ids.extend(fresh)
             notes_height += extra
@@ -1138,11 +1226,17 @@ class Layout:
             frags = self.blocks(blocks, width)
             height = RowFrag.stack_height(frags)
             y = section.header if which == "header" else section.page_height - section.footer - height
+            para_top = y
             for frag in frags:
                 y += frag.before
+                if isinstance(frag, LineFrag):
+                    if frag.index == 0:
+                        para_top = y
+                    if frag.floats:
+                        self.emit_floats(frag, section, y, para_top, under, over)
                 frag.emit(ops, x, y)
                 y += frag.height + frag.after
-        return {"width": section.page_width, "height": section.page_height, "ops": ops}
+        return {"width": section.page_width, "height": section.page_height, "ops": under + ops + over}
 
 
 def layout(doc: Document, fonts: FontBook | None = None) -> tuple[list, Layout]:

@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 
 from .errors import DeskportError
-from .model import Cell, Document, Inline, Paragraph, Picture, Row, Section, Table
+from .model import Cell, Document, Floating, Inline, Paragraph, Picture, Row, Section, Table
 from .package import Package
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -142,6 +142,7 @@ class Reader:
         self.footnote_labels: dict[str, str] = {}
         self.default_table = None
         self.blocks_read = 0
+        self.box_depth = 0
 
     # --- the parts ---------------------------------------------------------------------------------
 
@@ -340,7 +341,7 @@ class Reader:
             elif name == "shd":
                 d["shd"] = _fill(child)
             elif name == "framePr":
-                d["frame"] = True
+                d["frame"] = {k[NW:]: v for k, v in child.attrib.items() if k.startswith(W)} or {"wrap": "auto"}
             elif name == "suppressLineNumbers":
                 d["no_line_numbers"] = _on(child)
             elif name == "outlineLvl":
@@ -615,10 +616,30 @@ class Reader:
 
     def blocks(self, parent, table_style: dict | None, depth: int) -> list:
         out: list = []
+        framed = None  # (frame properties, Floating): a text frame waiting for the paragraph it is anchored to
         for el in parent:
             tag = el.tag
             if tag == W + "p":
-                out.append(self.paragraph(el, table_style))
+                para = self.paragraph(el, table_style)
+                frame = para.pp.get("frame")
+                if frame and frame.get("yAlign") == "bottom" and "y" not in frame:
+                    # A frame at the foot of the text area (17.3.1.11): out of the flow, anchored
+                    # to the paragraph after it; neighbours with the same frame share it.
+                    if framed is not None and framed[0] == frame:
+                        framed[1].blocks.append(para)
+                    else:
+                        if framed is not None:
+                            out.append(Paragraph({}, [Inline("anchor", "", para.mark_rp, framed[1])], para.mark_rp))
+                        framed = (frame, Floating(
+                            _twips(frame.get("w")), 0.0, "textbox", {"page": "page", "margin": "margin"}.get(frame.get("hAnchor"), "column"),
+                            _twips(frame.get("x")), frame.get("xAlign"), "margin", 0.0, "bottom", blocks=[para], insets=(0.0, 0.0, 0.0, 0.0)))
+                else:
+                    if frame:
+                        self.doc.unsupported["text frame (framePr)"] += 1
+                    if framed is not None:
+                        para.items.insert(0, Inline("anchor", "", para.mark_rp, framed[1]))
+                        framed = None
+                    out.append(para)
             elif tag == W + "tbl":
                 if depth >= MAX_TABLE_DEPTH:
                     self.doc.unsupported["tables nested too deeply"] += 1
@@ -643,6 +664,9 @@ class Reader:
             self.blocks_read += 1
             if self.blocks_read > MAX_BLOCKS:
                 raise DeskportError("The document has too many paragraphs")
+        if framed is not None:
+            rp = framed[1].blocks[0].mark_rp
+            out.append(Paragraph({}, [Inline("anchor", "", rp, framed[1])], rp))
         return out
 
     def paragraph_props(self, direct: dict, table_style: dict | None) -> tuple[dict, dict, dict | None, str]:
@@ -681,8 +705,6 @@ class Reader:
         pp, base_rp, lvl, label = self.paragraph_props(direct, table_style)
         mark_rp = self.run_props(base_rp, self.rpr(ppr_el.find(W + "rPr")) if ppr_el is not None else {})
         para = Paragraph(pp, [], mark_rp)
-        if pp.get("frame"):
-            self.doc.unsupported["text frame (framePr)"] += 1
         if pp.get("bidi"):
             self.doc.unsupported["right-to-left paragraph"] += 1
         if lvl is not None:
@@ -822,12 +844,8 @@ class Reader:
         inline = el.find(WP + "inline")
         if inline is None:
             anchor = el.find(WP + "anchor")
-            if anchor is not None and next(anchor.iter(W + "txbxContent"), None) is not None:
-                self.doc.unsupported["text box"] += 1
-            elif anchor is not None and next(anchor.iter(A + "blip"), None) is not None:
-                self.doc.unsupported["floating picture"] += 1
-            else:
-                self.doc.unsupported["floating shape or chart"] += 1
+            if anchor is not None:
+                self.anchor(anchor, out, rp)
             return
         extent = inline.find(WP + "extent")
         try:
@@ -854,6 +872,72 @@ class Reader:
                 self.doc.unsupported["inline chart, diagram or shape (drawn as a box)"] += 1
         if 0 <= width < 14400 and 0 <= height < 14400:
             out.append(Inline("img", "￼", rp, Picture(width, height, part, kind)))
+
+    def anchor(self, el, out: list, rp: dict) -> None:
+        """A floating object (20.4.2.3): where it sits, how text avoids it, and what it is: a
+        picture, a text box with its paragraphs, a straight line, or a shape that is not drawn."""
+
+        def emu(value, default: float = 0.0) -> float:
+            try:
+                return float(value) / 12700.0
+            except (TypeError, ValueError):
+                return default
+
+        extent = el.find(WP + "extent")
+        if extent is None:
+            return
+        f = Floating(emu(extent.get("cx")), emu(extent.get("cy")))
+        if not (0 <= f.width < 14400 and 0 <= f.height < 14400):
+            return
+        for axis, name in (("h", "positionH"), ("v", "positionV")):
+            pos = el.find(WP + name)
+            if pos is None:
+                continue
+            setattr(f, axis + "_rel", pos.get("relativeFrom") or ("column" if axis == "h" else "paragraph"))
+            align, offset = pos.find(WP + "align"), pos.find(WP + "posOffset")
+            if align is not None and align.text:
+                setattr(f, axis + "_align", align.text.strip())
+            elif offset is not None:
+                value = emu(offset.text)
+                setattr(f, axis + "_off", value if -14400 < value < 14400 else 0.0)
+        for child in el:
+            if child.tag.startswith(WP + "wrap"):
+                name = child.tag[len(WP) + 4:]
+                f.wrap = name[:1].lower() + name[1:]
+        f.behind = el.get("behindDoc") in ("1", "true")
+        f.dist = (emu(el.get("distT")), emu(el.get("distB")))
+        box = next(el.iter(W + "txbxContent"), None)
+        blip = next(el.iter(A + "blip"), None)
+        if box is not None:
+            f.kind = "textbox"
+            body = next(el.iter(WPS + "bodyPr"), None)
+            upright = True
+            if body is not None:
+                f.insets = (emu(body.get("lIns"), 7.2), emu(body.get("tIns"), 3.6), emu(body.get("rIns"), 7.2),
+                            emu(body.get("bIns"), 3.6))
+                f.valign = {"ctr": "center", "b": "bottom"}.get(body.get("anchor"), "top")
+                upright = body.get("vert") in (None, "horz") and body.get("rot") in (None, "0")
+            if not upright:
+                self.doc.unsupported["text box with turned text (not drawn)"] += 1
+            elif self.box_depth < 3:
+                saved, self.fields = self.fields, []
+                self.box_depth += 1
+                try:
+                    f.blocks = self.blocks(box, None, MAX_TABLE_DEPTH - 3)
+                finally:
+                    self.fields = saved
+                    self.box_depth -= 1
+        elif blip is not None:
+            f.kind = "picture"
+            target = self.rels.get(blip.get(R + "embed") or "")
+            f.part = target[1] if target else None
+        else:
+            geometry = next(el.iter(A + "prstGeom"), None)
+            if geometry is not None and geometry.get("prst") in ("line", "straightConnector1"):
+                f.kind = "line"
+            else:
+                self.doc.unsupported["floating shape or chart (not drawn)"] += 1
+        out.append(Inline("anchor", "", rp, f))
 
     def vml(self, el, out: list, rp: dict) -> None:
         if next(el.iter(W + "txbxContent"), None) is not None:

@@ -152,7 +152,7 @@ def test_what_is_not_done_is_counted(tmp_path):
             + '<w:p><w:r><w:drawing><wp:anchor><wp:extent cx="1" cy="1"/></wp:anchor></w:drawing></w:r></w:p>')
     section = SECTION.replace("</w:sectPr>", '<w:cols w:num="2"/></w:sectPr>')
     report = deskport.convert(write_docx(tmp_path / "a.docx", body, section))
-    assert report["unsupported"] == {"floating shape or chart": 1, "mathematics": 1, "text columns": 1}
+    assert report["unsupported"] == {"floating shape or chart (not drawn)": 1, "mathematics": 1, "text columns": 1}
     assert report["pages"] == 1
 
 

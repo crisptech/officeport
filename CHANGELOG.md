@@ -22,4 +22,6 @@
 - Justified lines take one more word when it fits with every space a quarter narrower, as Word 2013 and later break them; the spaces are then drawn narrower.
 - Text with a character scale or character spacing is measured at the font size Word uses for it (a whole number of 1/600 inch to the em: 9.96 points for 10).
 - Bullets and signs from the Symbol and Wingdings fonts are real characters in the PDF's text ("−", "•", "◼"), so they can be found and copied.
+- Floating pictures, text boxes with their text and straight line shapes are placed where their anchors say (page, margin, column, paragraph or line; offset or alignment), in front of or behind the text. Text keeps clear of wide objects that ask for it.
+- Text frames aligned to the bottom stand at the foot of the text area, out of the flow.
 - `benchmarks/diff.py --first`: for each document the first line where a PDF departs from Word's, and the pages lost after it.

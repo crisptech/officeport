@@ -189,6 +189,56 @@ def test_symbol_font_characters_say_what_they_mean_in_the_text_layer(tmp_path):
     assert [t for _x, _y, t in texts(pages_of(tmp_path, body)[0])] == ["−", "one"]
 
 
+WPS = 'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"'
+DML = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
+
+
+def anchor_xml(inner: str, width: float, height: float, h: str, v: str, wrap: str = "<wp:wrapNone/>", behind: int = 0) -> str:
+    """A floating object of the given size in points; h and v are (relativeFrom, offset in points)."""
+    def pos(name, spec):
+        return (f'<wp:{name} relativeFrom="{spec[0]}"><wp:posOffset>{round(spec[1] * 12700)}</wp:posOffset></wp:{name}>')
+    return (f'<w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" behindDoc="{behind}">'
+            f'{pos("positionH", h)}{pos("positionV", v)}<wp:extent cx="{round(width * 12700)}" cy="{round(height * 12700)}"/>'
+            f'{wrap}<a:graphic {DML}><a:graphicData>{inner}</a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>')
+
+
+def text_box(text: str) -> str:
+    return (f'<wps:wsp {WPS}><wps:txbx><w:txbxContent>{para(text)}</w:txbxContent></wps:txbx>'
+            '<wps:bodyPr lIns="91440" tIns="45720" rIns="91440" bIns="45720"/></wps:wsp>')
+
+
+def test_a_text_box_sits_where_its_anchor_says_and_leaves_the_text_alone(tmp_path, arial):
+    box = anchor_xml(text_box("boxed"), 144, 36, ("page", 300), ("page", 400))
+    plain = texts(pages_of(tmp_path, para("before") + para("after"))[0])
+    with_box = texts(pages_of(tmp_path, para("before") + f"<w:p>{box}<w:r><w:t>after</w:t></w:r></w:p>")[0])
+    assert [t for t in with_box if t[2] != "boxed"] == plain  # the text flows as if the box were not there
+    x, y, _text = next(t for t in with_box if t[2] == "boxed")
+    assert x == pytest.approx(300 + 7.2) and y == pytest.approx(400 + 3.6 + first_baseline(arial), abs=0.001)  # the insets
+
+
+def test_a_wide_object_that_text_may_not_pass_pushes_the_lines_below_it(tmp_path, arial):
+    # 300 points wide in a text area of 451, 15 points under the top of its paragraph, 100 high,
+    # wrapped "top and bottom": the first line stays, the next starts under the object.
+    shape = anchor_xml(text_box("boxed"), 300, 100, ("margin", 0), ("paragraph", 15), "<wp:wrapTopAndBottom/>")
+    body = f'<w:p>{shape}<w:r><w:t>first</w:t></w:r></w:p>' + para("second")
+    lines = {t: y for _x, y, t in texts(pages_of(tmp_path, body)[0])}
+    assert lines["first"] == pytest.approx(72 + first_baseline(arial), abs=0.001)
+    assert lines["second"] == pytest.approx(72 + 15 + 100 + first_baseline(arial), abs=0.001)
+    assert lines["boxed"] == pytest.approx(72 + 15 + 3.6 + first_baseline(arial), abs=0.001)
+
+
+def test_a_frame_at_the_bottom_stands_at_the_foot_of_the_text_area(tmp_path, arial):
+    # A note in a text frame aligned to the bottom: out of the flow, its last line ends at the
+    # bottom margin (Word: 732.46 on a page whose text area ends at 734.4).
+    frame = '<w:framePr w:w="4000" w:hAnchor="page" w:x="2000" w:yAlign="bottom"/>'
+    page = pages_of(tmp_path, para("one") + para("note", frame) + para("two"))[0]
+    lines = {t: (x, y) for x, y, t in texts(page)}
+    line = line_height(arial)
+    assert lines["two"][1] - lines["one"][1] == pytest.approx(line, abs=0.001)  # the frame takes no line in the flow
+    assert lines["note"][0] == pytest.approx(100.0)
+    assert lines["note"][1] == pytest.approx(841.9 - 72 - line + first_baseline(arial), abs=0.001)
+
+
 def test_a_tab_does_not_make_a_line_taller(tmp_path, arial):
     # Tables of contents: the tab between number and title is in another, larger font, and Word's
     # lines stay 14.52 points apart all the same.

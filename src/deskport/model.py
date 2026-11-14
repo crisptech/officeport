@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 class Inline:
     """A piece of a paragraph. kind: "t" text, "tab", "br" (data: "line", "page" or "column"),
     "img" (data: Picture), "fn" (a footnote mark; data: footnote id), "page" and "pages" (the
-    page number and page count fields)."""
+    page number and page count fields), "anchor" (data: Floating)."""
 
     kind: str
     text: str = ""
@@ -24,6 +24,31 @@ class Picture:
     height: float
     part: str | None = None  # the picture's part in the package
     kind: str = "picture"  # "picture", "line" (a straight line shape) or "box" (anything not drawn yet)
+
+
+@dataclass(slots=True)
+class Floating:
+    """An object outside the flow of text, anchored in a paragraph (a picture, a text box, a shape,
+    a text frame). `h_rel` and `v_rel` say what it is positioned against (page, margin, column,
+    paragraph, line, ...), with an offset in points or an alignment. A width or height of 0 is
+    taken from the text area or from the content."""
+
+    width: float
+    height: float
+    kind: str = "box"  # "picture", "textbox", "line" or "box" (a shape that is not drawn)
+    h_rel: str = "column"
+    h_off: float = 0.0
+    h_align: str | None = None
+    v_rel: str = "paragraph"
+    v_off: float = 0.0
+    v_align: str | None = None
+    wrap: str = "none"  # "none", "square", "tight", "through", "topAndBottom"
+    behind: bool = False
+    dist: tuple = (0.0, 0.0)  # kept clear above and below when text avoids the object
+    part: str | None = None
+    blocks: list = field(default_factory=list)
+    insets: tuple = (7.2, 3.6, 7.2, 3.6)  # left, top, right, bottom
+    valign: str = "top"
 
 
 @dataclass(slots=True)
