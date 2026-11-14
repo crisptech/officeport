@@ -23,6 +23,7 @@ class Picture:
     width: float
     height: float
     part: str | None = None  # the picture's part in the package
+    kind: str = "picture"  # "picture", "line" (a straight line shape) or "box" (anything not drawn yet)
 
 
 @dataclass(slots=True)

@@ -457,7 +457,8 @@ class Reader:
                     overrides[ilvl] = self.level(over.find(W + "lvl"))
                 if over.find(W + "startOverride") is not None:
                     starts[ilvl] = _int(over.find(W + "startOverride").get(W + "val"), 1)
-            self.nums[num.get(W + "numId")] = {"abstract": ref.get(W + "val"), "levels": overrides, "starts": starts}
+            self.nums[num.get(W + "numId")] = {"abstract": ref.get(W + "val"), "levels": overrides, "starts": starts,
+                                               "own": num.find(W + "lvlOverride") is not None}
 
     def numbering(self, num_id: str | None, ilvl: int) -> tuple[dict, str] | None:
         """The level definition for a numbered paragraph and its label text, counting it."""
@@ -479,7 +480,8 @@ class Reader:
         lvl = levels.get(ilvl)
         if lvl is None:
             return None
-        counters = self.counters.setdefault(abstract_id, [None] * 9)
+        # Lists that share a definition count together; a list with overrides counts for itself.
+        counters = self.counters.setdefault(num_id if num["own"] else abstract_id, [None] * 9)
         for deeper in range(ilvl + 1, 9):
             counters[deeper] = None
         if ilvl in num["starts"] and (num_id, ilvl) not in self.started:
@@ -731,6 +733,8 @@ class Reader:
                         if not self.hidden():
                             out.append(Inline("page" if name == "PAGE" else "pages", "1", rp))
                         field["skip"] = True
+                    elif not name:
+                        field["skip"] = True  # a field without instructions shows nothing in Word
                 elif kind == "end" and self.fields:
                     field = self.fields.pop()
                     name = self.field_kind(field["instr"])
@@ -800,17 +804,27 @@ class Reader:
         try:
             width = float(extent.get("cx")) / 12700.0
             height = float(extent.get("cy")) / 12700.0
+            effect = inline.find(WP + "effectExtent")
+            if effect is not None:  # what the object's line and shadow add to its box
+                width += (float(effect.get("l") or 0) + float(effect.get("r") or 0)) / 12700.0
+                height += (float(effect.get("t") or 0) + float(effect.get("b") or 0)) / 12700.0
         except (AttributeError, TypeError, ValueError):
             return
         part = None
+        kind = "picture"
         blip = next(inline.iter(A + "blip"), None)
         if blip is not None:
             target = self.rels.get(blip.get(R + "embed") or "")
             part = target[1] if target else None
         else:
-            self.doc.unsupported["inline chart, diagram or shape (drawn as a box)"] += 1
-        if 0 < width < 14400 and 0 < height < 14400:
-            out.append(Inline("img", "￼", rp, Picture(width, height, part)))
+            geometry = next(inline.iter(A + "prstGeom"), None)
+            if geometry is not None and geometry.get("prst") in ("line", "straightConnector1"):
+                kind = "line"
+            else:
+                kind = "box"
+                self.doc.unsupported["inline chart, diagram or shape (drawn as a box)"] += 1
+        if 0 <= width < 14400 and 0 <= height < 14400:
+            out.append(Inline("img", "￼", rp, Picture(width, height, part, kind)))
 
     def vml(self, el, out: list, rp: dict) -> None:
         if next(el.iter(W + "txbxContent"), None) is not None:

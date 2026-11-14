@@ -274,6 +274,8 @@ class Layout:
 
     def word_atoms(self, text: str, fmt: Format, out: list, kind: str = "w", extra=None) -> None:
         size, rise = fmt.size, fmt.raise_
+        if "‑" in text:
+            text = text.replace("‑", "-")  # the non-breaking hyphen is drawn as a hyphen
         if fmt.vert:
             rise += fmt.size * (0.33 if fmt.vert == "superscript" else -0.14)
             size = fmt.size * SUPER_SCALE
@@ -548,7 +550,7 @@ class Layout:
                 spaces = sum(len(atoms[e[0]].text) for e in line[first_space:visible] if atoms[e[0]].kind == "s")
                 if spaces:
                     stretch = free / spaces
-            ascent = descent = gap = 0.0
+            ascent = descent = gap = floor = 0.0
             ops: list = []
             notes = []
             run = None  # the text operation being built: [x, face, size, color, rise, spacing, glyphs, text, end x]
@@ -557,12 +559,18 @@ class Layout:
                 a = atoms[entry[0]]
                 x = entry[1] + shift + moved
                 kind = a.kind
+                face = a.face
                 if kind == "img":
                     ascent = max(ascent, a.extra.height)
-                    ops.append(("I", x, -a.extra.height, a.extra.width, a.extra.height, a.extra.part))
+                    if a.extra.kind == "line":
+                        ops.append(("L", x, -a.extra.height / 2, x + a.extra.width, -a.extra.height / 2, 0.75, None))
+                    else:
+                        ops.append(("I", x, -a.extra.height, a.extra.width, a.extra.height, a.extra.part))
                     run = None
+                    # A picture adds its height above the baseline and nothing below; a line is
+                    # never lower than a line of text in the picture's own run would be.
+                    floor = max(floor, (face.ascent + face.descent + face.gap) * a.size)
                     continue
-                face = a.face
                 if not a.fmt.vert or len(line) == 1:
                     ascent = max(ascent, face.ascent * a.size)
                     descent = max(descent, face.descent * a.size)
@@ -575,7 +583,8 @@ class Layout:
                     if leader in ("dot", "hyphen", "underscore", "middleDot") and entry[2] > 0:
                         ch = {"dot": ".", "hyphen": "-", "underscore": "_", "middleDot": "·"}[leader]
                         units, glyphs, advances, _chars = face.measure(ch)
-                        step = units * a.size / face.upm
+                        # Word spaces leader characters in whole device units of 1/600 inch.
+                        step = round(units * a.size / face.upm * 600 / 72) * 72 / 600
                         count = int((entry[2] + EPS) / step) if step > 0 else 0
                         if count > 0:
                             face.used.setdefault(glyphs[0], ch)
@@ -608,6 +617,8 @@ class Layout:
                 ascent = mark_face.ascent * mark.size
                 descent = mark_face.descent * mark.size
                 gap = mark_face.gap * mark.size
+            if floor > gap + ascent + descent:
+                descent = floor - gap - ascent
             # A line is the font's external leading, its ascent and its descent, in that order
             # from the top; what a line spacing above "single" adds goes below.
             natural = gap + ascent + descent
