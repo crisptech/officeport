@@ -137,6 +137,49 @@ def test_an_empty_paragraph_with_a_break_does_not_take_a_page_of_its_own(tmp_pat
         assert texts(pages[1])[0][2] == "after"
 
 
+def test_a_justified_line_squeezes_its_spaces_to_take_one_more_word(tmp_path, arial):
+    # Word 2013 and later: every space of a justified line can give up a quarter of its width, in
+    # whole units of 1/600 inch (Arial 12: 27.8 units, so 6 units, 0.72 points a space).
+    words = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta"]
+    text = " ".join(words)
+    natural = arial.width(text, 12)
+    give = 6 * 0.72  # six spaces
+    column = 595.3 - 144
+
+    def lines(alignment: str, short_by: float) -> list:
+        right = round((column - natural + short_by) * 20)  # the line is `short_by` points too narrow for the text
+        ppr = f'<w:ind w:right="{right}"/><w:jc w:val="{alignment}"/>'
+        return texts(pages_of(tmp_path, para(text + " and more words follow here", ppr))[0]), 72 + column - right / 20
+
+    left, _limit = lines("left", give / 2)
+    assert left[0][2].split() == words[:-1]  # not justified: the last word does not fit and goes down
+    squeezed, limit = lines("both", give / 2)
+    first = [t for t in squeezed if t[1] == squeezed[0][1]]
+    assert "".join(t[2] for t in first).split() == words  # justified: it fits with narrower spaces
+    last_x, _y, last = [t for t in first if t[2].strip()][-1]
+    assert last_x + arial.width(last.strip(), 12) == pytest.approx(limit, abs=0.01)  # and ends at the edge
+    too_much, _limit = lines("both", give + 0.5)
+    first = [t for t in too_much if t[1] == too_much[0][1]]
+    assert "".join(t[2] for t in first).split() == words[:-1]  # more than a quarter of each space: no
+
+
+def test_text_with_a_character_scale_is_measured_at_the_device_size(tmp_path, arial):
+    # 10 points are 83 device units to the em, 9.96 points: Word's words of scaled or spaced text
+    # are as wide as the font's advances at 9.96 points, scaled, plus the spacing after each glyph.
+    rpr = '<w:sz w:val="20"/><w:w w:val="103"/><w:spacing w:val="4"/>'
+    ops = texts(pages_of(tmp_path, para("have the honour", rpr=rpr))[0])
+    starts = {t.strip(): x for x, _y, t in ops if t.strip()}
+
+    def width(text: str) -> float:
+        return arial.width(text, 9.96) * 1.03 + 0.2 * len(text)
+
+    assert starts["have"] == pytest.approx(72.0)
+    assert starts["the"] == pytest.approx(72 + width("have "), abs=0.001)
+    assert starts["honour"] == pytest.approx(72 + width("have the "), abs=0.001)
+    plain = texts(pages_of(tmp_path, para("have the honour", rpr='<w:sz w:val="20"/>'))[0])
+    assert len(plain) == 1  # without scale and spacing: one run at the size asked for
+
+
 def test_a_tab_does_not_make_a_line_taller(tmp_path, arial):
     # Tables of contents: the tab between number and title is in another, larger font, and Word's
     # lines stay 14.52 points apart all the same.

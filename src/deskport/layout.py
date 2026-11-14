@@ -39,6 +39,15 @@ def _east_asian(ch: str) -> bool:
             or 0xFF00 <= c <= 0xFFEF or c >= 0x20000)
 
 
+def device_advance(advance: int, size: float, scale: float, upm: int) -> float:
+    """The advance of a glyph in text with a character scale or character spacing. Word places
+    such text glyph by glyph in device units of 1/600 inch, with the font at a whole number of
+    units to the em: 10 points are 83 units, which is 9.96 points (measured in Word's PDFs: the
+    words of Times New Roman at 10 points and 103 % are as wide as the font's advances at 9.96
+    points say, 0.4 % narrower than at 10). Text without scale and spacing keeps the size asked for."""
+    return advance * max(round(size * 600 / 72), 1) * 72 / 600 * scale / upm
+
+
 def _shifted(ops: list, down: float) -> list:
     """Line operations moved down."""
     out = []
@@ -62,6 +71,7 @@ class Format:
         "bold",
         "caps",
         "color",
+        "device",
         "faces",
         "hint_ea",
         "italic",
@@ -94,6 +104,7 @@ class Format:
         self.kern = bool(kern) and self.size >= kern
         self.liga = bool(rp.get("liga"))
         self.scale = min(max(rp.get("scale", 100), 1), 600) / 100.0
+        self.device = self.scale != 1.0 or self.spacing != 0.0  # placed glyph by glyph in device units
         self.raise_ = rp.get("position", 0.0)
         self.faces: dict = {}
         self.hint_ea = rp.get("hint") == "eastAsia"
@@ -365,8 +376,20 @@ class Layout:
         for part, part_size in parts:
             for piece, face in self.pieces(part, fmt):
                 units, glyphs, advances, chars = face.measure(piece, fmt.kern, fmt.liga)
-                width = units * part_size * fmt.scale / face.upm + fmt.spacing * len(glyphs)
+                if fmt.device:
+                    width = sum(device_advance(adv, part_size, fmt.scale, face.upm) for adv in advances) + fmt.spacing * len(glyphs)
+                else:
+                    width = units * part_size / face.upm
                 out.append(Atom(kind, piece, width, face, part_size, fmt, glyphs, advances, False, extra, rise, chars))
+
+    @staticmethod
+    def part_width(a: Atom, start: int, end: int) -> float:
+        """The width of glyphs start..end of a word."""
+        fmt = a.fmt
+        if fmt.device:
+            return sum(device_advance(adv, a.size, fmt.scale, a.face.upm) for adv in a.advances[start:end]) \
+                + fmt.spacing * (end - start)
+        return sum(a.advances[start:end]) * a.size / a.face.upm
 
     def atoms(self, para: Paragraph) -> list:
         items = para.items
@@ -450,6 +473,10 @@ class Layout:
         default_tab = self.doc.default_tab
         hanging = left if first < left else None
         jc = pp.get("jc", "left")
+        # A justified line takes one more word when it fits once every space has given up a quarter
+        # of its width, in whole device units of 1/600 inch (Word 2013 and later; measured: spaces of
+        # 2.5 pt drawn 1.92 pt wide, never less).
+        squeeze = jc == "both" and self.doc.compat >= 15
         mark = self.format(para.mark_rp)
         mark_face = self.face_for(mark, "ascii")
         label = []
@@ -471,6 +498,7 @@ class Layout:
             pending = None  # (stop, kind, first entry, x where the tab began, tab entry)
             ended = "end"
             content = False
+            give = 0.0  # how much the spaces of a justified line can be squeezed so far
 
             def settle(pending, line, x):
                 stop, kind, k0, x0, tab_entry = pending
@@ -484,7 +512,7 @@ class Layout:
                         if "." in text and atoms[idx].kind == "w":
                             a = atoms[idx]
                             cut = text.index(".")
-                            before += sum(a.advances[:cut]) * a.size * a.fmt.scale / a.face.upm
+                            before += self.part_width(a, 0, cut) - a.fmt.spacing * cut
                             break
                         before += ew
                     shift = stop - before - x0
@@ -533,16 +561,19 @@ class Layout:
                         pending = (stop[0], stop[1], len(line), x, entry)
                     last_break = len(line) - 1 if a.brk else last_break
                     content = True
+                    give = 0.0
                     i += 1
                     continue
                 if kind == "s":
                     line.append([i, x, a.width])
                     x += a.width
+                    if squeeze and content:
+                        give += math.floor(a.width / len(a.text) * 600 / 72 / 4 + 1e-6) * 72 / 600 * len(a.text)
                     if a.brk:
                         last_break = len(line) - 1
                     i += 1
                     continue
-                if x + a.width > limit + EPS:
+                if x + a.width - give > limit + EPS:
                     if last_break >= 0 and content:
                         i = line[last_break][0] + 1
                         del line[last_break + 1:]
@@ -553,7 +584,8 @@ class Layout:
                         room = limit - x
                         used, k = 0.0, 0
                         for adv in a.advances:
-                            step = adv * a.size * a.fmt.scale / a.face.upm + a.fmt.spacing
+                            step = (device_advance(adv, a.size, a.fmt.scale, a.face.upm) if a.fmt.device
+                                    else adv * a.size / a.face.upm) + a.fmt.spacing
                             if used + step > room + EPS:
                                 break
                             used += step
@@ -564,10 +596,10 @@ class Layout:
                             ended = "wrap"
                             break
                         if k < len(a.glyphs):
-                            head = Atom("w", "".join(a.chars[:k]), sum(a.advances[:k]) * a.size * a.fmt.scale / a.face.upm + a.fmt.spacing * k,
+                            head = Atom("w", "".join(a.chars[:k]), self.part_width(a, 0, k),
                                         a.face, a.size, a.fmt, a.glyphs[:k], a.advances[:k], True, a.extra, a.rise, a.chars[:k])
                             rest = len(a.glyphs) - k
-                            tail = Atom("w", "".join(a.chars[k:]), sum(a.advances[k:]) * a.size * a.fmt.scale / a.face.upm + a.fmt.spacing * rest,
+                            tail = Atom("w", "".join(a.chars[k:]), self.part_width(a, k, k + rest),
                                         a.face, a.size, a.fmt, a.glyphs[k:], a.advances[k:], a.brk, a.extra, a.rise, a.chars[k:])
                             atoms[i:i + 1] = [head, tail]
                             n += 1
@@ -616,7 +648,7 @@ class Layout:
                 shift = free / 2
             elif jc == "right":
                 shift = free
-            elif jc == "both" and free > 0 and ended in ("wrap", "line") and not last:
+            elif jc == "both" and (free < -EPS or (free > 0 and ended in ("wrap", "line") and not last)):
                 first_space = 0
                 for k in range(visible):
                     if atoms[line[k][0]].kind == "tab":
@@ -691,6 +723,8 @@ class Layout:
                 if stretch and kind == "s" and first_space <= k < visible:
                     moved += stretch * len(a.text)
                     run = None
+                if fmt.device:
+                    run = None  # each word at its own place: the font's advances are not the device's
             if above == 0.0 and descent == 0.0:
                 above = (mark_face.ascent + mark_face.gap) * mark.size
                 descent = mark_face.descent * mark.size
