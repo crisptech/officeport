@@ -189,6 +189,7 @@ class RowFrag:
         "para",
         "section_after",
         "top_edge",
+        "top_width",
         "widow",
         "x",
     )
@@ -210,6 +211,9 @@ class RowFrag:
         self.keep_lines = False
         self.top_edge = self.bottom_edge = True
         self.notes = [n for c in cells for f in c[2] for n in f.notes]
+        # The line above a row takes its width: Word's rows are that much taller (0.5 pt a row
+        # in a table with half-point lines).
+        self.top_width = max((c[4]["top"][1] for c in cells if c[4].get("top") and c[4]["top"][0] != "none"), default=0.0)
         self.height = self.measure()
 
     @staticmethod
@@ -222,7 +226,7 @@ class RowFrag:
             tallest = max(tallest, self.stack_height(frags) + margins["top"] + margins["bottom"])
         if self.exact and self.min_height > 0:
             return self.min_height
-        return max(tallest, self.min_height)
+        return max(tallest, self.min_height) + self.top_width
 
     @property
     def splittable(self) -> bool:
@@ -233,7 +237,7 @@ class RowFrag:
         tops, rests = [], []
         moved = False
         for x, w, frags, cell, borders, margins in self.cells:
-            used = margins["top"] + margins["bottom"]
+            used = margins["top"] + margins["bottom"] + self.top_width
             k = 0
             while k < len(frags) and used + frags[k].before + frags[k].height <= room + EPS:
                 used += frags[k].before + frags[k].height + frags[k].after
@@ -247,8 +251,7 @@ class RowFrag:
         top = RowFrag(self.x, tops, 0.0, False, True)
         rest = RowFrag(self.x, rests, 0.0, False, self.cant_split)
         top.height = min(max(top.height, 0.0), room)
-        top.bottom_edge = False
-        rest.top_edge = False
+        # Word closes the row at the foot of the page and opens it again, with its line, on the next.
         rest.section_after, rest.keep_next = self.section_after, self.keep_next
         return top, rest
 
@@ -259,12 +262,12 @@ class RowFrag:
                 out.append(("R", x + cx, y, w, self.height, cell.fill))
         for cx, w, frags, cell, borders, margins in self.cells:
             content = self.stack_height(frags)
-            room = self.height - margins["top"] - margins["bottom"]
-            offset = 0.0
+            room = self.height - margins["top"] - margins["bottom"] - self.top_width
+            offset = self.top_width
             if cell.valign == "center":
-                offset = max(0.0, (room - content) / 2)
+                offset += max(0.0, (room - content) / 2)
             elif cell.valign == "bottom":
-                offset = max(0.0, room - content)
+                offset += max(0.0, room - content)
             cy = y + margins["top"] + offset
             for f in frags:
                 cy += f.before
@@ -613,7 +616,7 @@ class Layout:
                 spaces = sum(len(atoms[e[0]].text) for e in line[first_space:visible] if atoms[e[0]].kind == "s")
                 if spaces:
                     stretch = free / spaces
-            ascent = descent = gap = floor = 0.0
+            above = descent = floor = 0.0  # above the baseline: external leading and ascent together
             ops: list = []
             notes = []
             run = None  # the text operation being built: [x, face, size, color, rise, spacing, glyphs, text, end x]
@@ -624,7 +627,7 @@ class Layout:
                 kind = a.kind
                 face = a.face
                 if kind == "img":
-                    ascent = max(ascent, a.extra.height)
+                    above = max(above, a.extra.height + face.gap * a.size)
                     if a.extra.kind == "line":
                         ops.append(("L", x, -a.extra.height / 2, x + a.extra.width, -a.extra.height / 2, 0.75, None))
                     else:
@@ -636,9 +639,12 @@ class Layout:
                     continue
                 # A tab does not make a line taller: Word leaves its font out of the line's height.
                 if kind != "tab" and (not a.fmt.vert or len(line) == 1):
-                    ascent = max(ascent, face.ascent * a.size)
-                    descent = max(descent, face.descent * a.size)
-                    gap = max(gap, face.gap * a.size)
+                    # Each font brings its leading and ascent as one height above the baseline. A list
+                    # number or bullet raises the line that way, but its descent is not counted
+                    # (measured: a Calibri dash before Arial text, 0.12 pt above and nothing below).
+                    above = max(above, (face.ascent + face.gap) * a.size)
+                    if not (number == 0 and entry[0] < len(label) < len(line)):
+                        descent = max(descent, face.descent * a.size)
                 if kind == "br":
                     continue
                 if kind == "tab":
@@ -677,15 +683,14 @@ class Layout:
                 if stretch and kind == "s" and first_space <= k < visible:
                     moved += stretch * len(a.text)
                     run = None
-            if ascent == 0.0 and descent == 0.0:
-                ascent = mark_face.ascent * mark.size
+            if above == 0.0 and descent == 0.0:
+                above = (mark_face.ascent + mark_face.gap) * mark.size
                 descent = mark_face.descent * mark.size
-                gap = mark_face.gap * mark.size
-            if floor > gap + ascent + descent:
-                descent = floor - gap - ascent
+            if floor > above + descent:
+                descent = floor - above
             # A line is the font's external leading, its ascent and its descent, in that order
             # from the top; what a line spacing above "single" adds goes below.
-            natural = gap + ascent + descent
+            natural = above + descent
             if line_rule == "exact":
                 height = max(line_value / 20.0, 1.0)
                 baseline = height - descent
@@ -694,7 +699,7 @@ class Layout:
                 baseline = height - descent
             else:
                 height = natural * max(line_value, 24) / 240.0
-                baseline = gap + ascent
+                baseline = above
             final = []
             for op in ops:
                 if isinstance(op, list):

@@ -402,6 +402,21 @@ class Reader:
         self._chains[seen[0] if seen else sid] = (pp, rp)
         return pp, rp
 
+    def numbered_own(self, sid: str | None) -> dict:
+        """The paragraph properties of the style that brings the numbering and of the styles
+        between it and `sid`, without what that style is based on."""
+        seen = []
+        while sid in self.styles and sid not in seen and len(seen) < 64:
+            seen.append(sid)
+            own = self.styles[sid]["pp"]
+            if "num_id" in own or "ilvl" in own:
+                break
+            sid = self.styles[sid]["based"]
+        pp: dict = {}
+        for name in reversed(seen):
+            pp = self.merge_pp(pp, self.styles[name]["pp"])
+        return pp
+
     def table_chain(self, sid: str | None) -> dict:
         out: dict = {}
         seen = []
@@ -641,7 +656,7 @@ class Reader:
             base_rp = {**self.defaults_rp, **table_style.get("rp", {})} if table_style else self.defaults_rp
             cached = (self.merge_pp(base_pp, spp), {**base_rp, **srp}, spp)
             self._para_cache[(style_id, tbl_key)] = cached
-        style_pp, rp, own = cached
+        style_pp, rp, _own = cached
         pp = self.merge_pp(style_pp, direct)
         lvl, label = None, ""
         if pp.get("num_id") not in (None, "0"):
@@ -653,6 +668,9 @@ class Reader:
                 if "num_id" in direct:
                     pp = self.merge_pp(self.merge_pp(style_pp, lvl["pp"]), direct)
                 else:
+                    # The numbering comes with a style: the level's indents replace what that style
+                    # inherits, and give way to what that style and the styles based on it say.
+                    own = self.numbered_own(style_id)
                     under = {k: v for k, v in lvl["pp"].items() if k not in own or k == "tabs"}
                     pp = self.merge_pp(self.merge_pp(style_pp, under), direct)
         return pp, rp, lvl, label

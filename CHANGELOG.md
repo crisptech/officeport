@@ -13,4 +13,7 @@
 - A paragraph with "page break before" starts at the top of the page without its space before; the first paragraph of a section keeps it, less the space after of the paragraph before.
 - A tab no longer makes a line taller when its font is larger than the text's (tables of contents keep Word's line distance).
 - A list level override that says nothing starts that level at 0, as Word shows it ("1.0").
+- List numbers and bullets in another font raise their line as in Word (by what the font needs above the baseline, not below), and fonts mixed in one line each bring leading and ascent together.
+- Table rows are taller by the width of the line above them, and a row that continues on the next page is closed and opened again with its lines.
+- A style that brings its own list level takes that level's indents instead of the indent it inherits.
 - `benchmarks/diff.py --first`: for each document the first line where a PDF departs from Word's, and the pages lost after it.

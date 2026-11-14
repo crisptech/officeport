@@ -8,6 +8,7 @@ import typeport
 from fixtures import NS, SECTION, para, write_docx
 
 from deskport import docx, layout
+from deskport.fonts import FontBook
 
 
 def texts(page: dict) -> list[tuple[float, float, str]]:
@@ -94,6 +95,78 @@ def test_a_tab_does_not_make_a_line_taller(tmp_path, arial):
     line = line_height(arial)
     assert b[1] - a[1] == pytest.approx(line, abs=0.001)
     assert c[1] - b[1] == pytest.approx(line, abs=0.001)
+
+
+def numbering_xml(levels: str, nums: str = '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>') -> str:
+    return (f'<?xml version="1.0" encoding="UTF-8"?><w:numbering {NS}><w:abstractNum w:abstractNumId="0">{levels}'
+            f'</w:abstractNum>{nums}</w:numbering>')
+
+
+def test_a_list_label_raises_the_line_but_its_descent_is_not_counted(tmp_path, arial):
+    # A dash in another font before the text: Word's line sits lower by what the dash's font
+    # needs above the baseline, and the next line follows at the text's own distance.
+    levels = ('<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val="-"/>'
+              '<w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr><w:rPr><w:sz w:val="48"/></w:rPr></w:lvl>')
+    body = para("item", '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>') + para("next")
+    lines = texts(pages_of(tmp_path, body, extra={"word/numbering.xml": numbering_xml(levels)})[0])
+    item = next(t for t in lines if t[2] == "item")
+    after = next(t for t in lines if t[2] == "next")
+    assert item[1] == pytest.approx(72 + first_baseline(arial, 24), abs=0.001)  # the 24 point dash sets the baseline
+    m = arial.metrics
+    assert after[1] - item[1] == pytest.approx(-m.descender * 12 / m.units_per_em + first_baseline(arial), abs=0.001)
+
+
+def test_fonts_in_one_line_each_bring_leading_and_ascent_together(tmp_path):
+    book = FontBook()
+    arial, times = book.face("Arial", False, False), book.face("Times New Roman", False, False)
+    if book.missing:
+        pytest.skip("Arial and Times New Roman are not both installed")
+    mixed = ('<w:p><w:r><w:t>A</w:t></w:r><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/></w:rPr>'
+             '<w:t>B</w:t></w:r></w:p>')
+    a, _b, c = texts(pages_of(tmp_path, mixed + para("C"))[0])
+    above = max(arial.ascent + arial.gap, times.ascent + times.gap) * 12
+    assert a[1] == pytest.approx(72 + above, abs=0.001)  # not the larger leading over the larger ascent
+    below = max(arial.descent, times.descent) * 12
+    assert c[1] - a[1] == pytest.approx(below + (arial.ascent + arial.gap) * 12, abs=0.001)
+
+
+def table_xml(rows: list[str], borders: bool = True, extra: str = "") -> str:
+    edges = "".join(f'<w:{e} w:val="single" w:sz="4" w:space="0" w:color="000000"/>'
+                    for e in ("top", "left", "bottom", "right", "insideH", "insideV")) if borders else ""
+    cells = "".join(f'<w:tr>{extra}<w:tc><w:tcPr><w:tcW w:w="4000" w:type="dxa"/></w:tcPr>{row}</w:tc></w:tr>' for row in rows)
+    return (f'<w:tbl><w:tblPr><w:tblW w:w="4000" w:type="dxa"/><w:tblBorders>{edges}</w:tblBorders></w:tblPr>'
+            f'<w:tblGrid><w:gridCol w:w="4000"/></w:tblGrid>{cells}</w:tbl>')
+
+
+def test_the_line_above_a_table_row_takes_its_width(tmp_path, arial):
+    # A glossary table with half-point lines: each of Word's rows is half a point taller.
+    a, b, c = texts(pages_of(tmp_path, table_xml([para("a"), para("b"), para("c")]) + para(""))[0])
+    line = line_height(arial)
+    assert a[1] == pytest.approx(72 + 0.5 + first_baseline(arial), abs=0.001)
+    assert b[1] - a[1] == pytest.approx(line + 0.5, abs=0.001)
+    assert c[1] - b[1] == pytest.approx(line + 0.5, abs=0.001)
+    plain = texts(pages_of(tmp_path, table_xml([para("a"), para("b")], borders=False) + para(""))[0])
+    assert plain[1][1] - plain[0][1] == pytest.approx(line, abs=0.001)
+
+
+def test_a_numbered_style_takes_the_indents_of_its_level(tmp_path):
+    # Heading 3 is based on Heading 2, which sets a left indent; Heading 3 brings its own list
+    # level, and that level's indents replace the inherited one (Word: the number at the margin).
+    styles = (f'<?xml version="1.0" encoding="UTF-8"?><w:styles {NS}>'
+              '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>'
+              '<w:style w:type="paragraph" w:styleId="H2"><w:basedOn w:val="Normal"/><w:pPr><w:numPr><w:ilvl w:val="1"/>'
+              '<w:numId w:val="1"/></w:numPr><w:ind w:left="576"/></w:pPr></w:style>'
+              '<w:style w:type="paragraph" w:styleId="H3"><w:basedOn w:val="H2"/><w:pPr><w:numPr><w:ilvl w:val="2"/></w:numPr>'
+              '</w:pPr></w:style></w:styles>')
+    levels = "".join(f'<w:lvl w:ilvl="{k}"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:lvlText w:val="%{k + 1}"/>'
+                     f'<w:pPr><w:ind w:left="{left}" w:hanging="{left}"/></w:pPr></w:lvl>'
+                     for k, left in enumerate((432, 576, 720)))
+    body = para("two", '<w:pStyle w:val="H2"/>') + para("three", '<w:pStyle w:val="H3"/>')
+    doc = docx.read(write_docx(tmp_path / "a.docx", body, extra={"word/styles.xml": styles,
+                                                                 "word/numbering.xml": numbering_xml(levels)}))
+    two, three = doc.blocks
+    assert (two.pp["ind_left"], two.pp["ind_first"]) == (28.8, -28.8)  # the style's own indent stays
+    assert (three.pp["ind_left"], three.pp["ind_first"]) == (36.0, -36.0)  # the level's, not Heading 2's 28.8
 
 
 def test_a_level_override_that_says_nothing_starts_at_zero(tmp_path):
