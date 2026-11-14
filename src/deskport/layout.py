@@ -376,6 +376,8 @@ class Layout:
         for part, part_size in parts:
             for piece, face in self.pieces(part, fmt):
                 units, glyphs, advances, chars = face.measure(piece, fmt.kern, fmt.liga)
+                if face.symbol and not piece.isascii():
+                    chars = tuple(face.symbol.get(ord(ch) & 0xFF, ch) if "\uf020" <= ch <= "\uf0ff" else ch for ch in chars)
                 if fmt.device:
                     width = sum(device_advance(adv, part_size, fmt.scale, face.upm) for adv in advances) + fmt.spacing * len(glyphs)
                 else:

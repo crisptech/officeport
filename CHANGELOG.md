@@ -21,4 +21,5 @@
 - On a page with footnotes the last line of a paragraph moves to the next page when the paragraph's space after does not fit above the footnotes.
 - Justified lines take one more word when it fits with every space a quarter narrower, as Word 2013 and later break them; the spaces are then drawn narrower.
 - Text with a character scale or character spacing is measured at the font size Word uses for it (a whole number of 1/600 inch to the em: 9.96 points for 10).
+- Bullets and signs from the Symbol and Wingdings fonts are real characters in the PDF's text ("−", "•", "◼"), so they can be found and copied.
 - `benchmarks/diff.py --first`: for each document the first line where a PDF departs from Word's, and the pages lost after it.

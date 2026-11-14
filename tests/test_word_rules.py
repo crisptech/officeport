@@ -180,6 +180,15 @@ def test_text_with_a_character_scale_is_measured_at_the_device_size(tmp_path, ar
     assert len(plain) == 1  # without scale and spacing: one run at the size asked for
 
 
+def test_symbol_font_characters_say_what_they_mean_in_the_text_layer(tmp_path):
+    # Documents address the Symbol font as U+F020 to U+F0FF; Word's PDFs say "−" and "•" for
+    # them, so that the text can be read and found.
+    if typeport.find_font("Symbol") is None or FontBook().face("Symbol", False, False).symbol is None:
+        pytest.skip("the Symbol font is not installed")
+    body = '<w:p><w:r><w:sym w:font="Symbol" w:char="F02D"/></w:r><w:r><w:t>one</w:t></w:r></w:p>'
+    assert [t for _x, _y, t in texts(pages_of(tmp_path, body)[0])] == ["−", "one"]
+
+
 def test_a_tab_does_not_make_a_line_taller(tmp_path, arial):
     # Tables of contents: the tab between number and title is in another, larger font, and Word's
     # lines stay 14.52 points apart all the same.

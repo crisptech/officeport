@@ -23,6 +23,23 @@ FALLBACKS = ("Segoe UI Symbol", "SimSun", "Microsoft YaHei", "Malgun Gothic", "M
              "Times New Roman", "Tahoma", "Cambria Math")
 LAST_RESORT = ("Times New Roman", "Arial", "Segoe UI", "DejaVu Sans", "Liberation Sans")
 
+# What the characters of the two symbol fonts mean, for the text layer of the PDF: documents
+# address them as U+F020 to U+F0FF, which says nothing to a reader of the text. Symbol follows
+# its published encoding; the Wingdings entries are the ones Word's own PDFs were seen to use.
+_GREEK = dict(zip("ABGDEZHQIKLMNXOPRSTUFCYW", "ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ", strict=True))
+_GREEK.update(zip("abgdezhqiklmnxoprstufcyw", "αβγδεζηθικλμνξοπρστυφχψω", strict=True))
+SYMBOL_TEXT = {
+    "symbol": {
+        **{code: chr(code) for code in range(0x20, 0x7F) if not chr(code).isalpha()},
+        **{ord(k): v for k, v in _GREEK.items()},
+        0x22: "∀", 0x24: "∃", 0x27: "∋", 0x2A: "∗", 0x2D: "−", 0x40: "≅", 0x5C: "∴", 0x5E: "⊥", 0x7E: "∼",
+        0xA3: "≤", 0xA5: "∞", 0xAB: "↔", 0xAC: "←", 0xAD: "↑", 0xAE: "→", 0xAF: "↓", 0xB0: "°", 0xB1: "±", 0xB3: "≥",
+        0xB4: "×", 0xB5: "∝", 0xB6: "∂", 0xB7: "•", 0xB8: "÷", 0xB9: "≠", 0xBA: "≡", 0xBB: "≈", 0xBC: "…",
+        0xD2: "®", 0xD3: "©", 0xD4: "™", 0xD6: "√", 0xD7: "⋅", 0xDE: "⇒", 0xE5: "∑", 0xF2: "∫",
+    },
+    "wingdings": {0x6C: "●", 0x6E: "◼", 0x6F: "□", 0x75: "◆", 0xA7: "▪", 0xA8: "◻", 0xD8: "➢", 0xFC: "✓"},
+}
+
 
 class Face:
     """One font face, with what the layout asks of it cached."""
@@ -49,6 +66,7 @@ class Face:
                        max((m.strikeout_size or m.underline_thickness) / self.upm, 0.02))
         self.embeddable = m.outlines == 1 and m.fs_type & 0x000F != 2
         self.used: dict[int, str] = {}  # glyph id -> text, for the PDF
+        self.symbol: dict | None = None  # for a symbol font: character code (low byte) -> what it means
         self._chars: dict[str, tuple[int, int]] = {}
         self._words: dict[tuple[str, bool, bool], tuple[int, tuple, tuple, tuple]] = {}
 
@@ -135,6 +153,8 @@ class FontBook:
                     break
         if face is None:
             raise typeport.TypeportError("no usable font is installed")
+        if family.lower() in SYMBOL_TEXT and family not in self.missing:
+            face.symbol = SYMBOL_TEXT[family.lower()]
         if face.missing_bold and bold:
             self.notes["bold face missing (regular used)"] = self.notes.get("bold face missing (regular used)", 0) + 1
         if face.missing_italic and italic:
