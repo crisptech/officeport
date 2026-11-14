@@ -1,4 +1,4 @@
-"""Wall time per document, deskport against LibreOffice, and the installed sizes.
+"""Wall time per document, officeport against LibreOffice, and the installed sizes.
 
 Usage: python benchmarks/speed.py [--corpus <folder>] [--runs 3]
 
@@ -26,10 +26,10 @@ from common import DEFAULT_CORPUS, ROOT, WORK, libreoffice_to_pdf, pairs, soffic
 
 def ours(docx: Path, out: Path) -> float:
     start = time.perf_counter()
-    done = subprocess.run([sys.executable, "-I", "-m", "deskport", str(docx), str(out)], capture_output=True, check=False)
+    done = subprocess.run([sys.executable, "-I", "-m", "officeport", str(docx), str(out)], capture_output=True, check=False)
     elapsed = time.perf_counter() - start
     if done.returncode != 0 or not out.exists():
-        raise RuntimeError(f"deskport failed with exit code {done.returncode}")
+        raise RuntimeError(f"officeport failed with exit code {done.returncode}")
     return elapsed
 
 
@@ -72,10 +72,10 @@ def main() -> int:
     library = typeport / "python" / "typeport"
     lo = soffice()
     sizes = {
-        "deskport_python_bytes": folder_size(ROOT / "src" / "deskport", (".py",)),
+        "officeport_python_bytes": folder_size(ROOT / "src" / "officeport", (".py",)),
         "typeport_python_and_library_bytes": folder_size(library, (".py", ".dll", ".so", ".dylib")),
         "libreoffice_install_bytes": folder_size(lo.parent.parent) if lo else None,
-        "note": "deskport also needs bookport's PDF writer, which Latheport already ships, and the fonts of the system",
+        "note": "officeport also needs bookport's PDF writer, which Latheport already ships, and the fonts of the system",
     }
     result = {"speed": {
         "method": f"fresh process per document, engines taking turns, {args.runs} runs each, medians, seconds",

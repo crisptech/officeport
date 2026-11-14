@@ -9,7 +9,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 from xml.parsers import expat
 
-from .errors import DeskportError
+from .errors import OfficeportError
 
 MAX_MEMBERS = 20_000
 MAX_PART = 128 << 20  # one part, unpacked
@@ -25,11 +25,11 @@ def parse_xml(data: bytes) -> ET.Element:
     """Parses a part. A document type declaration is refused, in any encoding XML allows here,
     so there are no entities to expand."""
     if any(mark in data for mark in _DOCTYPES):
-        raise DeskportError("The document's XML has a document type declaration")
+        raise OfficeportError("The document's XML has a document type declaration")
     try:
         return ET.fromstring(data)
     except (ET.ParseError, expat.ExpatError, ValueError, RecursionError, LookupError) as e:
-        raise DeskportError(f"The document's XML cannot be read ({type(e).__name__})") from None
+        raise OfficeportError(f"The document's XML cannot be read ({type(e).__name__})") from None
 
 
 class Package:
@@ -37,13 +37,13 @@ class Package:
         try:
             self.zip = zipfile.ZipFile(path)
         except (zipfile.BadZipFile, OSError, ValueError, NotImplementedError, EOFError) as e:
-            raise DeskportError(f"Not a readable Office document ({type(e).__name__})") from None
+            raise OfficeportError(f"Not a readable Office document ({type(e).__name__})") from None
         try:
             infos = self.zip.infolist()
         except (zipfile.BadZipFile, OSError, ValueError) as e:
-            raise DeskportError(f"Not a readable Office document ({type(e).__name__})") from None
+            raise OfficeportError(f"Not a readable Office document ({type(e).__name__})") from None
         if len(infos) > MAX_MEMBERS:
-            raise DeskportError("The document has too many parts")
+            raise OfficeportError("The document has too many parts")
         self.members = {}
         for info in infos:
             self.members.setdefault(info.filename.lstrip("/").lower(), info)
@@ -58,20 +58,20 @@ class Package:
     def read(self, name: str) -> bytes:
         info = self.members.get(name.lstrip("/").lower())
         if info is None:
-            raise DeskportError(f"The document lacks the part {name}")
+            raise OfficeportError(f"The document lacks the part {name}")
         if info.file_size > MAX_PART:
-            raise DeskportError(f"The part {name} is too large")
+            raise OfficeportError(f"The part {name} is too large")
         try:
             with self.zip.open(info) as f:
                 data = f.read(MAX_PART + 1)
         except (zipfile.BadZipFile, zlib.error, OSError, ValueError, EOFError, NotImplementedError, RuntimeError,
                 OverflowError) as e:
-            raise DeskportError(f"The part {name} cannot be unpacked ({type(e).__name__})") from None
+            raise OfficeportError(f"The part {name} cannot be unpacked ({type(e).__name__})") from None
         if len(data) > MAX_PART:
-            raise DeskportError(f"The part {name} is too large")
+            raise OfficeportError(f"The part {name} is too large")
         self.read_total += len(data)
         if self.read_total > MAX_TOTAL:
-            raise DeskportError("The document is too large")
+            raise OfficeportError("The document is too large")
         return data
 
     def xml(self, name: str) -> ET.Element:

@@ -7,8 +7,8 @@ import pytest
 import typeport
 from fixtures import NS, SECTION, para, write_docx
 
-from deskport import docx, layout
-from deskport.fonts import FontBook
+from officeport import docx, layout
+from officeport.fonts import FontBook
 
 
 def texts(page: dict) -> list[tuple[float, float, str]]:

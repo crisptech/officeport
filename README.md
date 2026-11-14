@@ -1,4 +1,4 @@
-# deskport
+# officeport
 
 Office documents laid out as pages, for Latheport 2.0: reads a Word document (`.docx`), lays it out with fixed
 pages and writes a PDF with real text. Python, on [typeport](../typeport) (fonts and text) and on the PDF writer
@@ -15,16 +15,16 @@ as faithful on Latin-script text documents, yes; not on Arabic, forms with colum
 One scale for both engines (`benchmarks/scoring.py`), each scored against Word's PDF. Windows 11, i5-12600K,
 LibreOffice as installed on that computer.
 
-| measure | deskport | LibreOffice |
+| measure | officeport | LibreOffice |
 |---|---|---|
 | documents with Word's page count | 22 of 26 | 21 of 26 |
 | Word's text lines found as the same line on the same page | 78.4 % | 61.6 % |
 | Word's page breaks followed by the same line | 76.0 % | 56.4 % |
 | distance of matching lines from Word's, median / 95th percentile (mean over documents, points) | 18.4 / 83.8 | 9.2 / 52.7 |
 | page picture similarity (SSIM over the inked parts), mean / worst quarter of pages | 0.534 / 0.381 | 0.419 / 0.295 |
-| line agreement, document by document: deskport better / equal / worse | 16 / 3 / 7 | |
+| line agreement, document by document: officeport better / equal / worse | 16 / 3 / 7 | |
 | time per document, fresh process, median (all 26 together) | 0.35 s (10.0 s) | 1.38 s (39.5 s) |
-| installed size | 0.4 MB (deskport and typeport) | 723 MB |
+| installed size | 0.4 MB (officeport and typeport) | 723 MB |
 
 Without the two Arabic documents (right-to-left text is not done), on the other 24: lines 89.0 % against 69.1 %,
 page count 22 against 20 of 24, page breaks 82.8 % against 59.0 %, distance 4.2 / 54.2 against 9.9 / 53.3 points,
@@ -110,12 +110,12 @@ layout engine was read):
 ## Use
 
 ```
-python -m deskport in.docx out.pdf --report
+python -m officeport in.docx out.pdf --report
 ```
 
 ```python
-import deskport
-report = deskport.convert("in.docx", "out.pdf")   # pages, fonts asked for and missing, what is not done
+import officeport
+report = officeport.convert("in.docx", "out.pdf")   # pages, fonts asked for and missing, what is not done
 ```
 
 ## Build, test, measure

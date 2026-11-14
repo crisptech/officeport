@@ -39,7 +39,7 @@ def pairs(corpus: Path) -> list[dict]:
 
 def soffice() -> Path | None:
     """LibreOffice's console launcher (it waits for the conversion), as Latheport runs it."""
-    override = os.environ.get("DESKPORT_SOFFICE")
+    override = os.environ.get("OFFICEPORT_SOFFICE")
     places = [Path(override)] if override else []
     for var in ("ProgramFiles", "ProgramFiles(x86)"):
         base = os.environ.get(var)

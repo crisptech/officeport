@@ -1,4 +1,4 @@
-"""The damaged-input loop: mutated documents must give a DeskportError or a result, never
+"""The damaged-input loop: mutated documents must give a OfficeportError or a result, never
 another exception and never a hang.
 
 The seeds are a document built in code and, when the corpus folder is beside the repository, three
@@ -18,8 +18,8 @@ from pathlib import Path
 
 from fixtures import para, write_docx
 
-import deskport
-from deskport.errors import DeskportError
+import officeport
+from officeport.errors import OfficeportError
 
 CORPUS = Path(__file__).resolve().parent.parent.parent / "ConvertAll" / "work" / "office-corpus" / "word"
 CORPUS_SEEDS = ("013-defra-declaration-authorisation-english-only", "024-govuk-request-flexible-working-docx-form",
@@ -88,9 +88,9 @@ def test_damaged_documents_never_crash_or_hang(tmp_path):
             faulthandler.dump_traceback_later(60, exit=True)
             start = time.perf_counter()
             try:
-                deskport.convert(work, tmp_path / "case.pdf")
+                officeport.convert(work, tmp_path / "case.pdf")
                 converted += 1
-            except DeskportError:
+            except OfficeportError:
                 refused += 1
             finally:
                 faulthandler.cancel_dump_traceback_later()

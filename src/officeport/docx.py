@@ -15,7 +15,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from .errors import DeskportError
+from .errors import OfficeportError
 from .model import Cell, Document, Floating, Inline, Paragraph, Picture, Row, Section, Table
 from .package import Package
 
@@ -154,13 +154,13 @@ class Reader:
                 if kind.endswith("/officeDocument"):
                     main = target
             if not pkg.has(main):
-                raise DeskportError("Not a Word document (no main document part)")
+                raise OfficeportError("Not a Word document (no main document part)")
             root = pkg.xml(main)
             if root.tag == STRICT_W + "document":
-                raise DeskportError("Strict Open XML documents are not supported yet")
+                raise OfficeportError("Strict Open XML documents are not supported yet")
             body = root.find(W + "body")
             if body is None:
-                raise DeskportError("Not a Word document (no body)")
+                raise OfficeportError("Not a Word document (no body)")
             folder = main.rsplit("/", 1)[0] if "/" in main else ""
             self.rels = pkg.rels(main)
             by_kind = {kind.rsplit("/", 1)[-1]: target for kind, target in self.rels.values()}
@@ -193,9 +193,9 @@ class Reader:
                 self.read_footnotes(self.footnote_part)
             return self.doc
         except (KeyError, IndexError, AttributeError, TypeError, ValueError, RecursionError, MemoryError, OverflowError) as e:
-            if os.environ.get("DESKPORT_DEBUG"):
+            if os.environ.get("OFFICEPORT_DEBUG"):
                 raise
-            raise DeskportError(f"The document is damaged ({type(e).__name__})") from None
+            raise OfficeportError(f"The document is damaged ({type(e).__name__})") from None
         finally:
             pkg.close()
 
@@ -663,7 +663,7 @@ class Reader:
                 self.doc.unsupported["mathematics"] += 1
             self.blocks_read += 1
             if self.blocks_read > MAX_BLOCKS:
-                raise DeskportError("The document has too many paragraphs")
+                raise OfficeportError("The document has too many paragraphs")
         if framed is not None:
             rp = framed[1].blocks[0].mark_rp
             out.append(Paragraph({}, [Inline("anchor", "", rp, framed[1])], rp))
@@ -1061,5 +1061,5 @@ class Reader:
 
 
 def read(path: str | Path) -> Document:
-    """Reads a .docx file. Raises DeskportError for files that are not Word documents or are damaged."""
+    """Reads a .docx file. Raises OfficeportError for files that are not Word documents or are damaged."""
     return Reader(path).read()

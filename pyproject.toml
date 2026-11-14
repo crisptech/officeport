@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "deskport"
+name = "officeport"
 version = "0.0.1"
 description = "Office documents laid out as pages: reads Word documents and writes PDF, on typeport (fonts and text) and bookport's PDF writer. No LibreOffice."
 readme = "README.md"
@@ -17,7 +17,7 @@ dependencies = ["typeport", "bookport"]
 dev = ["pytest>=8", "ruff>=0.16,<0.17", "pypdfium2>=5", "numpy>=1.24"]  # pdfium and numpy: the scorer in benchmarks/
 
 [project.scripts]
-deskport = "deskport.__main__:main"
+officeport = "officeport.__main__:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

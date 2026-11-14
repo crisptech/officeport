@@ -2143,9 +2143,9 @@
   "compared": 26
  },
  "sizes": {
-  "deskport_python_bytes": 142539,
+  "officeport_python_bytes": 142539,
   "typeport_python_and_library_bytes": 272637,
   "libreoffice_install_bytes": 722614505,
-  "note": "deskport also needs bookport's PDF writer, which Latheport already ships, and the fonts of the system"
+  "note": "officeport also needs bookport's PDF writer, which Latheport already ships, and the fonts of the system"
  }
 }

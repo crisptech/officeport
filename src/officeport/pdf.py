@@ -191,5 +191,5 @@ class PdfOut:
         if self.pkg is not None:
             self.pkg.close()
         root = w.add({"Type": Name("Catalog"), "Pages": tree})
-        info = w.add({"Producer": "deskport"})
+        info = w.add({"Producer": "officeport"})
         return w.finish(root, info, compact=True)

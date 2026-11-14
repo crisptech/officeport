@@ -11,11 +11,11 @@ import pytest
 import typeport
 from fixtures import SECTION, para, write_docx
 
-import deskport
-from deskport import docx, layout
-from deskport.docx import format_number
-from deskport.errors import DeskportError
-from deskport.model import Paragraph, Table
+import officeport
+from officeport import docx, layout
+from officeport.docx import format_number
+from officeport.errors import OfficeportError
+from officeport.model import Paragraph, Table
 
 
 def texts(page: dict) -> list[tuple[float, float, str]]:
@@ -151,13 +151,13 @@ def test_what_is_not_done_is_counted(tmp_path):
     body = (para("text") + '<w:p><m:oMath><m:r><m:t>x</m:t></m:r></m:oMath></w:p>'
             + '<w:p><w:r><w:drawing><wp:anchor><wp:extent cx="1" cy="1"/></wp:anchor></w:drawing></w:r></w:p>')
     section = SECTION.replace("</w:sectPr>", '<w:cols w:num="2"/></w:sectPr>')
-    report = deskport.convert(write_docx(tmp_path / "a.docx", body, section))
+    report = officeport.convert(write_docx(tmp_path / "a.docx", body, section))
     assert report["unsupported"] == {"floating shape or chart (not drawn)": 1, "mathematics": 1, "text columns": 1}
     assert report["pages"] == 1
 
 
 def test_missing_fonts_are_named(tmp_path):
-    report = deskport.convert(write_docx(tmp_path / "a.docx", para("x", rpr='<w:rFonts w:ascii="No Such Font 7f3a"/>')))
+    report = officeport.convert(write_docx(tmp_path / "a.docx", para("x", rpr='<w:rFonts w:ascii="No Such Font 7f3a"/>')))
     assert "No Such Font 7f3a" in report["fonts_missing"]
     assert "No Such Font 7f3a" in report["fonts_asked"]
 
@@ -166,7 +166,7 @@ def test_pdf_has_the_text(tmp_path):
     pdfium = pytest.importorskip("pypdfium2")
     target = tmp_path / "out.pdf"
     body = para("Hello page one") + para("Second page", "<w:pageBreakBefore/>")
-    report = deskport.convert(write_docx(tmp_path / "a.docx", body), target)
+    report = officeport.convert(write_docx(tmp_path / "a.docx", body), target)
     assert target.read_bytes().startswith(b"%PDF-")
     pdf = pdfium.PdfDocument(str(target))
     assert len(pdf) == report["pages"] == 2
@@ -176,7 +176,7 @@ def test_pdf_has_the_text(tmp_path):
 
 
 def test_command_line(tmp_path):
-    from deskport.__main__ import main
+    from officeport.__main__ import main
     source = write_docx(tmp_path / "a.docx", para("x"))
     assert main([str(source), str(tmp_path / "a.pdf")]) == 0
     assert (tmp_path / "a.pdf").stat().st_size > 500
@@ -187,14 +187,14 @@ def test_command_line(tmp_path):
 def test_files_that_are_not_documents(tmp_path):
     bad = tmp_path / "bad.docx"
     bad.write_bytes(b"this is not a zip file")
-    with pytest.raises(DeskportError):
-        deskport.convert(bad)
+    with pytest.raises(OfficeportError):
+        officeport.convert(bad)
     empty = tmp_path / "empty.docx"
     with zipfile.ZipFile(empty, "w") as z:
         z.writestr("hello.txt", "hi")
-    with pytest.raises(DeskportError):
-        deskport.convert(empty)
+    with pytest.raises(OfficeportError):
+        officeport.convert(empty)
     doctype = write_docx(tmp_path / "doctype.docx", para("x"), extra={
         "word/styles.xml": '<?xml version="1.0"?><!DOCTYPE a [<!ENTITY b "c">]><a>&b;</a>'})
-    with pytest.raises(DeskportError, match="document type"):
-        deskport.convert(doctype)
+    with pytest.raises(OfficeportError, match="document type"):
+        officeport.convert(doctype)

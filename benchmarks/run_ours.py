@@ -1,9 +1,9 @@
-"""Convert every corpus document with deskport, for scoring: work/m4/ours/<name>.pdf and .json.
+"""Convert every corpus document with officeport, for scoring: work/m4/ours/<name>.pdf and .json.
 
 Usage: python benchmarks/run_ours.py [--corpus <folder>] [--only <text in name>]
 
 Each document is converted in this process (the speed benchmark, speed.py, starts a fresh process
-per document instead). The .json beside each PDF is deskport's own report: fonts asked for and
+per document instead). The .json beside each PDF is officeport's own report: fonts asked for and
 missing, and what the document needs that is not done.
 """
 
@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # the scripts run with
 
 from common import DEFAULT_CORPUS, WORK, pairs
 
-import deskport
+import officeport
 
 
 def main() -> int:
@@ -38,7 +38,7 @@ def main() -> int:
         target = out / (pair["name"] + ".pdf")
         start = time.perf_counter()
         try:
-            report = deskport.convert(pair["docx"], target)
+            report = officeport.convert(pair["docx"], target)
         except Exception as e:  # noqa: BLE001 - a failure is a result to report
             failed += 1
             target.unlink(missing_ok=True)

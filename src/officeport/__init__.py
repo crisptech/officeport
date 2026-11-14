@@ -1,4 +1,4 @@
-"""deskport: Office documents laid out as pages.
+"""officeport: Office documents laid out as pages.
 
 Reads a Word document (.docx), lays it out with fixed pages and writes a PDF with real text.
 Text is measured by typeport; the PDF is written through bookport's PDF writer.
@@ -12,10 +12,10 @@ from pathlib import Path
 
 import typeport
 
-from .errors import DeskportError
+from .errors import OfficeportError
 
 __version__ = "0.0.1"
-__all__ = ["DeskportError", "__version__", "convert"]
+__all__ = ["OfficeportError", "__version__", "convert"]
 
 
 def convert(source: str | Path, target: str | Path | None = None) -> dict:
@@ -36,10 +36,10 @@ def convert(source: str | Path, target: str | Path | None = None) -> dict:
     except (ArithmeticError, LookupError, TypeError, ValueError, AttributeError, RecursionError, MemoryError,
             struct.error, typeport.TypeportError) as e:
         # Values in a damaged document that the layout cannot work with: an error for the
-        # person, not a crash. DESKPORT_DEBUG=1 shows where it happened.
-        if os.environ.get("DESKPORT_DEBUG"):
+        # person, not a crash. OFFICEPORT_DEBUG=1 shows where it happened.
+        if os.environ.get("OFFICEPORT_DEBUG"):
             raise
-        raise DeskportError(f"The document cannot be laid out ({type(e).__name__})") from None
+        raise OfficeportError(f"The document cannot be laid out ({type(e).__name__})") from None
     if target is not None:
         Path(target).write_bytes(data)
     unsupported = dict(doc.unsupported)
