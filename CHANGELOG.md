@@ -27,3 +27,4 @@
 - Table header rows come again at the top of every page the table continues on.
 - A missing East Asian font is replaced by an installed East Asian font (a sans serif for SimHei or STXihei, a serif otherwise), no longer by Courier New.
 - `benchmarks/diff.py --first`: for each document the first line where a PDF departs from Word's, and the pages lost after it.
+- Measured again on the same 26 documents with the same scale (`benchmarks/results/m4-word-round2.json`): Word's lines found on the same page 78.4 % (was 54.0 %; LibreOffice 61.6 %), Word's page count in 22 documents (was 18; LibreOffice 21), page breaks 76.0 % (was 41.9 %; LibreOffice 56.4 %), picture similarity 0.534 (was 0.237; LibreOffice 0.419), closer to Word than LibreOffice in 16 documents, equal in 3, further in 7 (was 7, 3, 16); median time per document 0.35 s (LibreOffice 1.38 s).

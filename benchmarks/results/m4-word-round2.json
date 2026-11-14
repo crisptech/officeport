@@ -1,0 +1,2151 @@
+{
+ "what": "Word documents laid out as pages, measured against the PDF Microsoft Word exported",
+ "scale": "see benchmarks/scoring.py",
+ "controls": [
+  {
+   "control": "Word's PDF against itself is perfect",
+   "expected": {
+    "page_count_equal": [
+     1,
+     1
+    ],
+    "line_agreement": [
+     100,
+     100
+    ],
+    "page_break_agreement": [
+     100,
+     100
+    ],
+    "position_median": [
+     0,
+     0
+    ],
+    "position_p95": [
+     0,
+     0
+    ],
+    "picture_mean": [
+     1,
+     1
+    ],
+    "picture_worst_quarter": [
+     1,
+     1
+    ]
+   },
+   "got": {
+    "page_count_equal": true,
+    "line_agreement": 100.0,
+    "page_break_agreement": 100.0,
+    "position_median": 0.0,
+    "position_p95": 0.0,
+    "picture_mean": 1.0,
+    "picture_worst_quarter": 1.0
+   },
+   "pass": true
+  },
+  {
+   "control": "another document's PDF scores near zero",
+   "expected": {
+    "page_count_equal": [
+     0,
+     0
+    ],
+    "line_agreement": [
+     0,
+     3
+    ],
+    "page_break_agreement": [
+     0,
+     0
+    ],
+    "picture_mean": [
+     0,
+     0.2
+    ],
+    "picture_worst_quarter": [
+     0,
+     0.1
+    ]
+   },
+   "got": {
+    "page_count_equal": false,
+    "line_agreement": 0.0,
+    "page_break_agreement": 0.0,
+    "picture_mean": 0.014,
+    "picture_worst_quarter": 0.0
+   },
+   "pass": true
+  },
+  {
+   "control": "a copy shifted 3 points right moves the left edge by 3",
+   "expected": {
+    "line_agreement": [
+     100,
+     100
+    ],
+    "left_median": [
+     2.99,
+     3.01
+    ],
+    "left_p95": [
+     2.99,
+     3.01
+    ],
+    "baseline_median": [
+     0,
+     0.01
+    ],
+    "position_median": [
+     2.99,
+     3.01
+    ],
+    "picture_mean": [
+     0,
+     0.9
+    ]
+   },
+   "got": {
+    "line_agreement": 100.0,
+    "left_median": 3.0,
+    "left_p95": 3.0,
+    "baseline_median": 0.0,
+    "position_median": 3.0,
+    "picture_mean": 0.547
+   },
+   "pass": true
+  },
+  {
+   "control": "a copy shifted 3 points down moves the baseline by 3",
+   "expected": {
+    "line_agreement": [
+     100,
+     100
+    ],
+    "baseline_median": [
+     2.99,
+     3.01
+    ],
+    "baseline_p95": [
+     2.99,
+     3.01
+    ],
+    "left_median": [
+     0,
+     0.01
+    ],
+    "position_median": [
+     2.99,
+     3.01
+    ],
+    "picture_mean": [
+     0,
+     0.9
+    ]
+   },
+   "got": {
+    "line_agreement": 100.0,
+    "baseline_median": 3.0,
+    "baseline_p95": 3.0,
+    "left_median": 0.0,
+    "position_median": 3.0,
+    "picture_mean": 0.264
+   },
+   "pass": true
+  }
+ ],
+ "documents": [
+  {
+   "name": "001-un-a-79-500-en",
+   "pages": 19,
+   "tags": [
+    "report-headers-footers",
+    "tables",
+    "footnotes-endnotes",
+    "pictures"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 19,
+     "ref_pages": 19,
+     "page_count_equal": true,
+     "ref_lines": 972,
+     "lines_matched": 715,
+     "line_agreement": 73.6,
+     "page_breaks": 18,
+     "page_breaks_same": 2,
+     "page_break_agreement": 11.1,
+     "left_median": 0.03,
+     "left_p95": 75.99,
+     "baseline_median": 31.46,
+     "baseline_p95": 177.96,
+     "position_median": 87.96,
+     "position_p95": 198.74,
+     "picture_mean": 0.17,
+     "picture_worst_quarter": 0.034,
+     "picture_whole_page_mean": 0.562
+    },
+    "libreoffice": {
+     "pages": 20,
+     "ref_pages": 19,
+     "page_count_equal": false,
+     "ref_lines": 972,
+     "lines_matched": 438,
+     "line_agreement": 45.1,
+     "page_breaks": 18,
+     "page_breaks_same": 1,
+     "page_break_agreement": 5.6,
+     "left_median": 0.07,
+     "left_p95": 0.1,
+     "baseline_median": 103.03,
+     "baseline_p95": 363.73,
+     "position_median": 103.03,
+     "position_p95": 363.73,
+     "picture_mean": 0.094,
+     "picture_worst_quarter": 0.015,
+     "picture_whole_page_mean": 0.498
+    }
+   },
+   "ours_report": {
+    "pages": 19,
+    "fonts_asked": [
+     "Barcode 3 of 9 by request",
+     "Times New Roman"
+    ],
+    "fonts_missing": {
+     "Barcode 3 of 9 by request": "Calibri"
+    },
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "002-un-a-hrc-58-10-en",
+   "pages": 20,
+   "tags": [
+    "report-headers-footers",
+    "tables",
+    "footnotes-endnotes",
+    "pictures"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 20,
+     "ref_pages": 20,
+     "page_count_equal": true,
+     "ref_lines": 1052,
+     "lines_matched": 997,
+     "line_agreement": 94.8,
+     "page_breaks": 19,
+     "page_breaks_same": 18,
+     "page_break_agreement": 94.7,
+     "left_median": 0.04,
+     "left_p95": 0.1,
+     "baseline_median": 0.03,
+     "baseline_p95": 11.98,
+     "position_median": 0.07,
+     "position_p95": 11.98,
+     "picture_mean": 0.472,
+     "picture_worst_quarter": 0.318,
+     "picture_whole_page_mean": 0.755
+    },
+    "libreoffice": {
+     "pages": 20,
+     "ref_pages": 20,
+     "page_count_equal": true,
+     "ref_lines": 1052,
+     "lines_matched": 862,
+     "line_agreement": 81.9,
+     "page_breaks": 19,
+     "page_breaks_same": 17,
+     "page_break_agreement": 89.5,
+     "left_median": 0.11,
+     "left_p95": 0.2,
+     "baseline_median": 0.06,
+     "baseline_p95": 12.04,
+     "position_median": 0.19,
+     "position_p95": 12.04,
+     "picture_mean": 0.448,
+     "picture_worst_quarter": 0.19,
+     "picture_whole_page_mean": 0.726
+    }
+   },
+   "ours_report": {
+    "pages": 20,
+    "fonts_asked": [
+     "Times New Roman"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating table": 1
+    }
+   }
+  },
+  {
+   "name": "003-un-s-2025-100-en",
+   "pages": 2,
+   "tags": [
+    "letter-memo-notice",
+    "tables",
+    "pictures"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 2,
+     "ref_pages": 2,
+     "page_count_equal": true,
+     "ref_lines": 71,
+     "lines_matched": 67,
+     "line_agreement": 94.4,
+     "page_breaks": 1,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
+     "left_median": 0.03,
+     "left_p95": 0.37,
+     "baseline_median": 0.93,
+     "baseline_p95": 1.6,
+     "position_median": 0.93,
+     "position_p95": 1.66,
+     "picture_mean": 0.556,
+     "picture_worst_quarter": 0.501,
+     "picture_whole_page_mean": 0.863
+    },
+    "libreoffice": {
+     "pages": 2,
+     "ref_pages": 2,
+     "page_count_equal": true,
+     "ref_lines": 71,
+     "lines_matched": 66,
+     "line_agreement": 93.0,
+     "page_breaks": 1,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
+     "left_median": 0.07,
+     "left_p95": 0.78,
+     "baseline_median": 1.09,
+     "baseline_p95": 10.34,
+     "position_median": 1.1,
+     "position_p95": 10.34,
+     "picture_mean": 0.461,
+     "picture_worst_quarter": 0.241,
+     "picture_whole_page_mean": 0.836
+    }
+   },
+   "ours_report": {
+    "pages": 2,
+    "fonts_asked": [
+     "Barcode 3 of 9 by request",
+     "Times New Roman"
+    ],
+    "fonts_missing": {
+     "Barcode 3 of 9 by request": "Arial"
+    },
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "004-un-s-2025-102-zh",
+   "pages": 2,
+   "tags": [
+    "letter-memo-notice",
+    "pictures",
+    "non-english",
+    "cjk"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 2,
+     "ref_pages": 2,
+     "page_count_equal": true,
+     "ref_lines": 57,
+     "lines_matched": 43,
+     "line_agreement": 75.4,
+     "page_breaks": 1,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
+     "left_median": 0.06,
+     "left_p95": 0.08,
+     "baseline_median": 0.62,
+     "baseline_p95": 1.71,
+     "position_median": 0.64,
+     "position_p95": 1.95,
+     "picture_mean": 0.536,
+     "picture_worst_quarter": 0.434,
+     "picture_whole_page_mean": 0.84
+    },
+    "libreoffice": {
+     "pages": 2,
+     "ref_pages": 2,
+     "page_count_equal": true,
+     "ref_lines": 57,
+     "lines_matched": 41,
+     "line_agreement": 71.9,
+     "page_breaks": 1,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
+     "left_median": 0.04,
+     "left_p95": 0.11,
+     "baseline_median": 0.13,
+     "baseline_p95": 9.04,
+     "position_median": 0.17,
+     "position_p95": 9.04,
+     "picture_mean": 0.434,
+     "picture_worst_quarter": 0.015,
+     "picture_whole_page_mean": 0.769
+    }
+   },
+   "ours_report": {
+    "pages": 2,
+    "fonts_asked": [
+     "Barcode 3 of 9 by request",
+     "Times New Roman",
+     "宋体",
+     "楷体",
+     "黑体"
+    ],
+    "fonts_missing": {
+     "Barcode 3 of 9 by request": "Arial",
+     "楷体": "SimSun",
+     "黑体": "SimSun"
+    },
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "005-un-a-hrc-58-10-ar",
+   "pages": 23,
+   "tags": [
+    "report-headers-footers",
+    "tables",
+    "footnotes-endnotes",
+    "pictures",
+    "non-english",
+    "right-to-left"
+   ],
+   "doubts": [
+    "Arabic text extraction from the PDF is partly garbled/reordered; first-300 check passed only at a relaxed threshold (score 0.69); last paragraph matched fully"
+   ],
+   "engines": {
+    "ours": {
+     "pages": 27,
+     "ref_pages": 23,
+     "page_count_equal": false,
+     "ref_lines": 954,
+     "lines_matched": 73,
+     "line_agreement": 7.7,
+     "page_breaks": 22,
+     "page_breaks_same": 0,
+     "page_break_agreement": 0.0,
+     "left_median": 0.06,
+     "left_p95": 430.24,
+     "baseline_median": 0.1,
+     "baseline_p95": 56.69,
+     "position_median": 0.12,
+     "position_p95": 430.24,
+     "picture_mean": 0.081,
+     "picture_worst_quarter": 0.019,
+     "picture_whole_page_mean": 0.473
+    },
+    "libreoffice": {
+     "pages": 29,
+     "ref_pages": 23,
+     "page_count_equal": false,
+     "ref_lines": 954,
+     "lines_matched": 91,
+     "line_agreement": 9.5,
+     "page_breaks": 22,
+     "page_breaks_same": 1,
+     "page_break_agreement": 4.5,
+     "left_median": 0.16,
+     "left_p95": 19.28,
+     "baseline_median": 0.2,
+     "baseline_p95": 53.97,
+     "position_median": 0.29,
+     "position_p95": 54.61,
+     "picture_mean": 0.07,
+     "picture_worst_quarter": 0.006,
+     "picture_whole_page_mean": 0.441
+    }
+   },
+   "ours_report": {
+    "pages": 27,
+    "fonts_asked": [
+     "Simplified Arabic",
+     "Times New Roman",
+     "Times New Roman Bold"
+    ],
+    "fonts_missing": {
+     "Simplified Arabic": "Arial"
+    },
+    "unsupported": {
+     "complex script characters (no joining, no right-to-left order)": 40537,
+     "floating table": 1,
+     "right-to-left paragraph": 296
+    }
+   }
+  },
+  {
+   "name": "006-oasis-docbook-v5-2-cs01",
+   "pages": 11,
+   "tags": [
+    "report-toc-headers-footers",
+    "tables",
+    "pictures"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 11,
+     "ref_pages": 11,
+     "page_count_equal": true,
+     "ref_lines": 313,
+     "lines_matched": 305,
+     "line_agreement": 97.4,
+     "page_breaks": 10,
+     "page_breaks_same": 10,
+     "page_break_agreement": 100.0,
+     "left_median": 0.02,
+     "left_p95": 0.11,
+     "baseline_median": 0.07,
+     "baseline_p95": 0.35,
+     "position_median": 0.07,
+     "position_p95": 0.35,
+     "picture_mean": 0.806,
+     "picture_worst_quarter": 0.686,
+     "picture_whole_page_mean": 0.951
+    },
+    "libreoffice": {
+     "pages": 11,
+     "ref_pages": 11,
+     "page_count_equal": true,
+     "ref_lines": 313,
+     "lines_matched": 298,
+     "line_agreement": 95.2,
+     "page_breaks": 10,
+     "page_breaks_same": 10,
+     "page_break_agreement": 100.0,
+     "left_median": 0.08,
+     "left_p95": 0.09,
+     "baseline_median": 0.07,
+     "baseline_p95": 0.5,
+     "position_median": 0.1,
+     "position_p95": 0.51,
+     "picture_mean": 0.848,
+     "picture_worst_quarter": 0.762,
+     "picture_whole_page_mean": 0.955
+    }
+   },
+   "ours_report": {
+    "pages": 11,
+    "fonts_asked": [
+     "Calibri",
+     "Courier New",
+     "Liberation Sans",
+     "Symbol"
+    ],
+    "fonts_missing": {},
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "007-oasis-sqrap-v1-0-cs01",
+   "pages": 45,
+   "tags": [
+    "report-toc-headers-footers",
+    "table-heavy",
+    "pictures"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 45,
+     "ref_pages": 45,
+     "page_count_equal": true,
+     "ref_lines": 2017,
+     "lines_matched": 1975,
+     "line_agreement": 97.9,
+     "page_breaks": 44,
+     "page_breaks_same": 41,
+     "page_break_agreement": 93.2,
+     "left_median": 0.02,
+     "left_p95": 0.29,
+     "baseline_median": 0.05,
+     "baseline_p95": 1.51,
+     "position_median": 0.1,
+     "position_p95": 1.53,
+     "picture_mean": 0.746,
+     "picture_worst_quarter": 0.464,
+     "picture_whole_page_mean": 0.889
+    },
+    "libreoffice": {
+     "pages": 46,
+     "ref_pages": 45,
+     "page_count_equal": false,
+     "ref_lines": 2017,
+     "lines_matched": 811,
+     "line_agreement": 40.2,
+     "page_breaks": 44,
+     "page_breaks_same": 9,
+     "page_break_agreement": 20.5,
+     "left_median": 0.08,
+     "left_p95": 0.09,
+     "baseline_median": 0.14,
+     "baseline_p95": 161.18,
+     "position_median": 0.16,
+     "position_p95": 161.18,
+     "picture_mean": 0.214,
+     "picture_worst_quarter": 0.025,
+     "picture_whole_page_mean": 0.555
+    }
+   },
+   "ours_report": {
+    "pages": 45,
+    "fonts_asked": [
+     "Arial",
+     "Calibri",
+     "Courier New",
+     "Liberation Sans",
+     "Noto Sans Symbols",
+     "Segoe UI",
+     "Times New Roman",
+     "TimesNewRoman"
+    ],
+    "fonts_missing": {
+     "Noto Sans Symbols": "Calibri",
+     "TimesNewRoman": "Times New Roman"
+    },
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "008-oasis-ecf-v4",
+   "pages": 56,
+   "tags": [
+    "report-toc-headers-footers",
+    "table-heavy",
+    "footnotes-endnotes",
+    "pictures"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 56,
+     "ref_pages": 56,
+     "page_count_equal": true,
+     "ref_lines": 2836,
+     "lines_matched": 2651,
+     "line_agreement": 93.5,
+     "page_breaks": 55,
+     "page_breaks_same": 40,
+     "page_break_agreement": 72.7,
+     "left_median": 0.12,
+     "left_p95": 5.31,
+     "baseline_median": 0.81,
+     "baseline_p95": 30.64,
+     "position_median": 0.86,
+     "position_p95": 30.7,
+     "picture_mean": 0.466,
+     "picture_worst_quarter": -0.001,
+     "picture_whole_page_mean": 0.728
+    },
+    "libreoffice": {
+     "pages": 56,
+     "ref_pages": 56,
+     "page_count_equal": true,
+     "ref_lines": 2836,
+     "lines_matched": 975,
+     "line_agreement": 34.4,
+     "page_breaks": 55,
+     "page_breaks_same": 2,
+     "page_break_agreement": 3.6,
+     "left_median": 0.08,
+     "left_p95": 5.73,
+     "baseline_median": 7.37,
+     "baseline_p95": 36.51,
+     "position_median": 9.25,
+     "position_p95": 36.55,
+     "picture_mean": 0.421,
+     "picture_worst_quarter": -0.017,
+     "picture_whole_page_mean": 0.701
+    }
+   },
+   "ours_report": {
+    "pages": 56,
+    "fonts_asked": [
+     "Arial",
+     "Calibri",
+     "Courier New",
+     "Liberation Sans",
+     "Symbol"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "vertically merged cells": 18
+    }
+   }
+  },
+  {
+   "name": "009-oasis-new-in-odata-v4",
+   "pages": 22,
+   "tags": [
+    "report-toc-headers-footers",
+    "tables",
+    "pictures"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 22,
+     "ref_pages": 22,
+     "page_count_equal": true,
+     "ref_lines": 656,
+     "lines_matched": 623,
+     "line_agreement": 95.0,
+     "page_breaks": 21,
+     "page_breaks_same": 21,
+     "page_break_agreement": 100.0,
+     "left_median": 0.02,
+     "left_p95": 0.12,
+     "baseline_median": 0.05,
+     "baseline_p95": 4.57,
+     "position_median": 0.07,
+     "position_p95": 4.57,
+     "picture_mean": 0.833,
+     "picture_worst_quarter": 0.676,
+     "picture_whole_page_mean": 0.938
+    },
+    "libreoffice": {
+     "pages": 22,
+     "ref_pages": 22,
+     "page_count_equal": true,
+     "ref_lines": 656,
+     "lines_matched": 563,
+     "line_agreement": 85.8,
+     "page_breaks": 21,
+     "page_breaks_same": 14,
+     "page_break_agreement": 66.7,
+     "left_median": 0.08,
+     "left_p95": 0.09,
+     "baseline_median": 26.48,
+     "baseline_p95": 72.85,
+     "position_median": 26.48,
+     "position_p95": 72.85,
+     "picture_mean": 0.227,
+     "picture_worst_quarter": 0.012,
+     "picture_whole_page_mean": 0.684
+    }
+   },
+   "ours_report": {
+    "pages": 22,
+    "fonts_asked": [
+     "Arial",
+     "Calibri",
+     "Cambria",
+     "Courier New",
+     "Liberation Sans",
+     "Symbol",
+     "Verdana",
+     "Wingdings"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating shape or chart (not drawn)": 1,
+     "text box with turned text (not drawn)": 1
+    }
+   }
+  },
+  {
+   "name": "010-oasis-odata-v4-01-part2-url-conventions",
+   "pages": 55,
+   "tags": [
+    "report-toc-headers-footers",
+    "tables",
+    "pictures"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 55,
+     "ref_pages": 55,
+     "page_count_equal": true,
+     "ref_lines": 2431,
+     "lines_matched": 2385,
+     "line_agreement": 98.1,
+     "page_breaks": 54,
+     "page_breaks_same": 54,
+     "page_break_agreement": 100.0,
+     "left_median": 0.02,
+     "left_p95": 0.12,
+     "baseline_median": 0.06,
+     "baseline_p95": 0.2,
+     "position_median": 0.06,
+     "position_p95": 0.27,
+     "picture_mean": 0.796,
+     "picture_worst_quarter": 0.651,
+     "picture_whole_page_mean": 0.905
+    },
+    "libreoffice": {
+     "pages": 55,
+     "ref_pages": 55,
+     "page_count_equal": true,
+     "ref_lines": 2431,
+     "lines_matched": 2260,
+     "line_agreement": 93.0,
+     "page_breaks": 54,
+     "page_breaks_same": 52,
+     "page_break_agreement": 96.3,
+     "left_median": 0.08,
+     "left_p95": 0.1,
+     "baseline_median": 0.12,
+     "baseline_p95": 0.86,
+     "position_median": 0.14,
+     "position_p95": 0.87,
+     "picture_mean": 0.809,
+     "picture_worst_quarter": 0.638,
+     "picture_whole_page_mean": 0.908
+    }
+   },
+   "ours_report": {
+    "pages": 55,
+    "fonts_asked": [
+     "Arial",
+     "Calibri",
+     "Courier New",
+     "Liberation Sans",
+     "Symbol"
+    ],
+    "fonts_missing": {},
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "011-oasis-odata-v4-01-part3-csdl",
+   "pages": 2,
+   "tags": [
+    "letter-memo-notice",
+    "pictures"
+   ],
+   "doubts": [
+    "very small specification part; the PDF is 2 pages"
+   ],
+   "engines": {
+    "ours": {
+     "pages": 2,
+     "ref_pages": 2,
+     "page_count_equal": true,
+     "ref_lines": 95,
+     "lines_matched": 95,
+     "line_agreement": 100.0,
+     "page_breaks": 1,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
+     "left_median": 0.02,
+     "left_p95": 0.09,
+     "baseline_median": 0.1,
+     "baseline_p95": 0.34,
+     "position_median": 0.13,
+     "position_p95": 0.34,
+     "picture_mean": 0.875,
+     "picture_worst_quarter": 0.849,
+     "picture_whole_page_mean": 0.942
+    },
+    "libreoffice": {
+     "pages": 2,
+     "ref_pages": 2,
+     "page_count_equal": true,
+     "ref_lines": 95,
+     "lines_matched": 95,
+     "line_agreement": 100.0,
+     "page_breaks": 1,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
+     "left_median": 0.08,
+     "left_p95": 0.08,
+     "baseline_median": 0.1,
+     "baseline_p95": 0.5,
+     "position_median": 0.13,
+     "position_p95": 0.51,
+     "picture_mean": 0.856,
+     "picture_worst_quarter": 0.796,
+     "picture_whole_page_mean": 0.935
+    }
+   },
+   "ours_report": {
+    "pages": 2,
+    "fonts_asked": [
+     "Arial"
+    ],
+    "fonts_missing": {},
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "012-unep-chairs-draft-text-proposal-13-august",
+   "pages": 12,
+   "tags": [
+    "report-headers-footers",
+    "footnotes-endnotes"
+   ],
+   "doubts": [
+    "PDF has no Producer string; Creator says Microsoft Word"
+   ],
+   "engines": {
+    "ours": {
+     "pages": 12,
+     "ref_pages": 12,
+     "page_count_equal": true,
+     "ref_lines": 598,
+     "lines_matched": 594,
+     "line_agreement": 99.3,
+     "page_breaks": 11,
+     "page_breaks_same": 11,
+     "page_break_agreement": 100.0,
+     "left_median": 0.12,
+     "left_p95": 0.25,
+     "baseline_median": 0.07,
+     "baseline_p95": 0.44,
+     "position_median": 0.15,
+     "position_p95": 0.61,
+     "picture_mean": 0.847,
+     "picture_worst_quarter": 0.694,
+     "picture_whole_page_mean": 0.934
+    },
+    "libreoffice": {
+     "pages": 12,
+     "ref_pages": 12,
+     "page_count_equal": true,
+     "ref_lines": 598,
+     "lines_matched": 580,
+     "line_agreement": 97.0,
+     "page_breaks": 11,
+     "page_breaks_same": 11,
+     "page_break_agreement": 100.0,
+     "left_median": 0.03,
+     "left_p95": 0.15,
+     "baseline_median": 1.1,
+     "baseline_p95": 2.25,
+     "position_median": 1.13,
+     "position_p95": 2.28,
+     "picture_mean": 0.613,
+     "picture_worst_quarter": 0.527,
+     "picture_whole_page_mean": 0.817
+    }
+   },
+   "ours_report": {
+    "pages": 12,
+    "fonts_asked": [
+     "Times New Roman"
+    ],
+    "fonts_missing": {},
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "013-defra-declaration-authorisation-english-only",
+   "pages": 1,
+   "tags": [
+    "letter-memo-notice",
+    "tables",
+    "form"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 1,
+     "ref_pages": 1,
+     "page_count_equal": true,
+     "ref_lines": 21,
+     "lines_matched": 21,
+     "line_agreement": 100.0,
+     "page_breaks": 0,
+     "page_breaks_same": 0,
+     "page_break_agreement": null,
+     "left_median": 0.02,
+     "left_p95": 0.28,
+     "baseline_median": 0.07,
+     "baseline_p95": 0.66,
+     "position_median": 0.15,
+     "position_p95": 0.66,
+     "picture_mean": 0.694,
+     "picture_worst_quarter": 0.694,
+     "picture_whole_page_mean": 0.912
+    },
+    "libreoffice": {
+     "pages": 1,
+     "ref_pages": 1,
+     "page_count_equal": true,
+     "ref_lines": 21,
+     "lines_matched": 21,
+     "line_agreement": 100.0,
+     "page_breaks": 0,
+     "page_breaks_same": 0,
+     "page_break_agreement": null,
+     "left_median": 0.08,
+     "left_p95": 0.2,
+     "baseline_median": 0.16,
+     "baseline_p95": 0.51,
+     "position_median": 0.19,
+     "position_p95": 0.51,
+     "picture_mean": 0.832,
+     "picture_worst_quarter": 0.832,
+     "picture_whole_page_mean": 0.953
+    }
+   },
+   "ours_report": {
+    "pages": 1,
+    "fonts_asked": [
+     "Aptos",
+     "Arial",
+     "Times New Roman"
+    ],
+    "fonts_missing": {
+     "Aptos": "Arial"
+    },
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "014-defra-declaration-authorisation-english-and",
+   "pages": 1,
+   "tags": [
+    "letter-memo-notice",
+    "tables",
+    "form",
+    "multi-column"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 4,
+     "ref_pages": 1,
+     "page_count_equal": false,
+     "ref_lines": 31,
+     "lines_matched": 26,
+     "line_agreement": 83.9,
+     "page_breaks": 0,
+     "page_breaks_same": 0,
+     "page_break_agreement": null,
+     "left_median": 0.02,
+     "left_p95": 1.7,
+     "baseline_median": 3.94,
+     "baseline_p95": 4.07,
+     "position_median": 3.98,
+     "position_p95": 4.29,
+     "picture_mean": 0.013,
+     "picture_worst_quarter": 0.0,
+     "picture_whole_page_mean": 0.144
+    },
+    "libreoffice": {
+     "pages": 1,
+     "ref_pages": 1,
+     "page_count_equal": true,
+     "ref_lines": 31,
+     "lines_matched": 28,
+     "line_agreement": 90.3,
+     "page_breaks": 0,
+     "page_breaks_same": 0,
+     "page_break_agreement": null,
+     "left_median": 0.08,
+     "left_p95": 0.7,
+     "baseline_median": 0.96,
+     "baseline_p95": 2.7,
+     "position_median": 0.97,
+     "position_p95": 2.7,
+     "picture_mean": 0.421,
+     "picture_worst_quarter": 0.421,
+     "picture_whole_page_mean": 0.758
+    }
+   },
+   "ours_report": {
+    "pages": 4,
+    "fonts_asked": [
+     "Arial",
+     "Times New Roman"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating shape or chart (not drawn)": 1,
+     "text columns": 1
+    }
+   }
+  },
+  {
+   "name": "015-forestry-220921-smallwoodlandmanagement-plan",
+   "pages": 6,
+   "tags": [
+    "report-headers-footers",
+    "table-heavy",
+    "footnotes-endnotes",
+    "pictures",
+    "form",
+    "landscape-section"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 9,
+     "ref_pages": 6,
+     "page_count_equal": false,
+     "ref_lines": 209,
+     "lines_matched": 127,
+     "line_agreement": 60.8,
+     "page_breaks": 5,
+     "page_breaks_same": 3,
+     "page_break_agreement": 60.0,
+     "left_median": 0.29,
+     "left_p95": 0.37,
+     "baseline_median": 0.64,
+     "baseline_p95": 298.87,
+     "position_median": 0.7,
+     "position_p95": 299.08,
+     "picture_mean": 0.203,
+     "picture_worst_quarter": 0.0,
+     "picture_whole_page_mean": 0.298
+    },
+    "libreoffice": {
+     "pages": 7,
+     "ref_pages": 6,
+     "page_count_equal": false,
+     "ref_lines": 209,
+     "lines_matched": 145,
+     "line_agreement": 69.4,
+     "page_breaks": 5,
+     "page_breaks_same": 3,
+     "page_break_agreement": 60.0,
+     "left_median": 0.06,
+     "left_p95": 2.81,
+     "baseline_median": 0.28,
+     "baseline_p95": 30.22,
+     "position_median": 0.29,
+     "position_p95": 31.56,
+     "picture_mean": 0.309,
+     "picture_worst_quarter": 0.034,
+     "picture_whole_page_mean": 0.44
+    }
+   },
+   "ours_report": {
+    "pages": 9,
+    "fonts_asked": [
+     "Calibri",
+     "Symbol",
+     "Verdana"
+    ],
+    "fonts_missing": {},
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "016-ofsted-ey-health-declaration-form",
+   "pages": 16,
+   "tags": [
+    "report-headers-footers",
+    "table-heavy",
+    "footnotes-endnotes",
+    "pictures",
+    "form"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 16,
+     "ref_pages": 16,
+     "page_count_equal": true,
+     "ref_lines": 421,
+     "lines_matched": 385,
+     "line_agreement": 91.4,
+     "page_breaks": 15,
+     "page_breaks_same": 11,
+     "page_break_agreement": 73.3,
+     "left_median": 0.24,
+     "left_p95": 0.33,
+     "baseline_median": 0.09,
+     "baseline_p95": 103.95,
+     "position_median": 0.29,
+     "position_p95": 103.95,
+     "picture_mean": 0.601,
+     "picture_worst_quarter": 0.156,
+     "picture_whole_page_mean": 0.825
+    },
+    "libreoffice": {
+     "pages": 16,
+     "ref_pages": 16,
+     "page_count_equal": true,
+     "ref_lines": 421,
+     "lines_matched": 369,
+     "line_agreement": 87.6,
+     "page_breaks": 15,
+     "page_breaks_same": 12,
+     "page_break_agreement": 80.0,
+     "left_median": 0.36,
+     "left_p95": 0.5,
+     "baseline_median": 0.24,
+     "baseline_p95": 70.39,
+     "position_median": 0.5,
+     "position_p95": 70.39,
+     "picture_mean": 0.541,
+     "picture_worst_quarter": 0.132,
+     "picture_whole_page_mean": 0.797
+    }
+   },
+   "ours_report": {
+    "pages": 16,
+    "fonts_asked": [
+     "MS Gothic",
+     "Segoe UI Symbol",
+     "Tahoma",
+     "Wingdings"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating table": 6,
+     "text frame (framePr)": 1,
+     "vertically merged cells": 2
+    }
+   }
+  },
+  {
+   "name": "017-ofsted-sc-health-declaration-form",
+   "pages": 8,
+   "tags": [
+    "report-headers-footers",
+    "tables",
+    "footnotes-endnotes",
+    "pictures",
+    "form"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 8,
+     "ref_pages": 8,
+     "page_count_equal": true,
+     "ref_lines": 207,
+     "lines_matched": 195,
+     "line_agreement": 94.2,
+     "page_breaks": 7,
+     "page_breaks_same": 6,
+     "page_break_agreement": 85.7,
+     "left_median": 0.04,
+     "left_p95": 0.32,
+     "baseline_median": 0.06,
+     "baseline_p95": 184.48,
+     "position_median": 0.09,
+     "position_p95": 184.48,
+     "picture_mean": 0.727,
+     "picture_worst_quarter": 0.211,
+     "picture_whole_page_mean": 0.863
+    },
+    "libreoffice": {
+     "pages": 8,
+     "ref_pages": 8,
+     "page_count_equal": true,
+     "ref_lines": 207,
+     "lines_matched": 189,
+     "line_agreement": 91.3,
+     "page_breaks": 7,
+     "page_breaks_same": 7,
+     "page_break_agreement": 100.0,
+     "left_median": 0.09,
+     "left_p95": 0.46,
+     "baseline_median": 0.18,
+     "baseline_p95": 14.63,
+     "position_median": 0.29,
+     "position_p95": 14.64,
+     "picture_mean": 0.699,
+     "picture_worst_quarter": 0.339,
+     "picture_whole_page_mean": 0.868
+    }
+   },
+   "ours_report": {
+    "pages": 8,
+    "fonts_asked": [
+     "Arial",
+     "MS Gothic",
+     "Segoe UI",
+     "Segoe UI Symbol",
+     "Tahoma",
+     "Times New Roman",
+     "Wingdings"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating table": 2,
+     "text frame (framePr)": 1
+    }
+   }
+  },
+  {
+   "name": "018-wipo-a-65-1-en",
+   "pages": 5,
+   "tags": [
+    "report-headers-footers",
+    "footnotes-endnotes",
+    "pictures"
+   ],
+   "doubts": [
+    "first-300 text overlap 0.93 (header/cover text ordering differs)"
+   ],
+   "engines": {
+    "ours": {
+     "pages": 5,
+     "ref_pages": 5,
+     "page_count_equal": true,
+     "ref_lines": 123,
+     "lines_matched": 123,
+     "line_agreement": 100.0,
+     "page_breaks": 4,
+     "page_breaks_same": 4,
+     "page_break_agreement": 100.0,
+     "left_median": 0.04,
+     "left_p95": 0.13,
+     "baseline_median": 0.06,
+     "baseline_p95": 0.41,
+     "position_median": 0.09,
+     "position_p95": 0.43,
+     "picture_mean": 0.633,
+     "picture_worst_quarter": 0.577,
+     "picture_whole_page_mean": 0.92
+    },
+    "libreoffice": {
+     "pages": 5,
+     "ref_pages": 5,
+     "page_count_equal": true,
+     "ref_lines": 123,
+     "lines_matched": 114,
+     "line_agreement": 92.7,
+     "page_breaks": 4,
+     "page_breaks_same": 3,
+     "page_break_agreement": 75.0,
+     "left_median": 0.06,
+     "left_p95": 0.11,
+     "baseline_median": 0.08,
+     "baseline_p95": 11.32,
+     "position_median": 0.1,
+     "position_p95": 11.33,
+     "picture_mean": 0.59,
+     "picture_worst_quarter": 0.373,
+     "picture_whole_page_mean": 0.919
+    }
+   },
+   "ours_report": {
+    "pages": 5,
+    "fonts_asked": [
+     "Arial",
+     "Arial Black",
+     "Noto Sans Display",
+     "Symbol"
+    ],
+    "fonts_missing": {
+     "Noto Sans Display": "Arial"
+    },
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "019-wipo-a-65-5-en",
+   "pages": 43,
+   "tags": [
+    "report-toc-headers-footers",
+    "table-heavy",
+    "footnotes-endnotes",
+    "pictures",
+    "landscape-section"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 43,
+     "ref_pages": 43,
+     "page_count_equal": true,
+     "ref_lines": 1720,
+     "lines_matched": 1493,
+     "line_agreement": 86.8,
+     "page_breaks": 42,
+     "page_breaks_same": 37,
+     "page_break_agreement": 88.1,
+     "left_median": 0.07,
+     "left_p95": 0.17,
+     "baseline_median": 0.07,
+     "baseline_p95": 75.85,
+     "position_median": 0.11,
+     "position_p95": 75.85,
+     "picture_mean": 0.546,
+     "picture_worst_quarter": 0.255,
+     "picture_whole_page_mean": 0.825
+    },
+    "libreoffice": {
+     "pages": 43,
+     "ref_pages": 43,
+     "page_count_equal": true,
+     "ref_lines": 1720,
+     "lines_matched": 1260,
+     "line_agreement": 73.3,
+     "page_breaks": 42,
+     "page_breaks_same": 35,
+     "page_break_agreement": 83.3,
+     "left_median": 0.03,
+     "left_p95": 0.1,
+     "baseline_median": 0.07,
+     "baseline_p95": 54.5,
+     "position_median": 0.09,
+     "position_p95": 54.5,
+     "picture_mean": 0.451,
+     "picture_worst_quarter": 0.117,
+     "picture_whole_page_mean": 0.79
+    }
+   },
+   "ours_report": {
+    "pages": 43,
+    "fonts_asked": [
+     "Arial",
+     "Arial Black",
+     "Arial Bold",
+     "Calibri",
+     "Segoe UI",
+     "Symbol",
+     "ZWAdobeF"
+    ],
+    "fonts_missing": {
+     "ZWAdobeF": "Times New Roman"
+    },
+    "unsupported": {
+     "numbering format cardinalText": 1,
+     "table style: conditional formatting": 3
+    }
+   }
+  },
+  {
+   "name": "020-wipo-a-68-2-en",
+   "pages": 7,
+   "tags": [
+    "report-headers-footers",
+    "footnotes-endnotes",
+    "pictures"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 7,
+     "ref_pages": 7,
+     "page_count_equal": true,
+     "ref_lines": 261,
+     "lines_matched": 261,
+     "line_agreement": 100.0,
+     "page_breaks": 6,
+     "page_breaks_same": 6,
+     "page_break_agreement": 100.0,
+     "left_median": 0.04,
+     "left_p95": 0.13,
+     "baseline_median": 0.06,
+     "baseline_p95": 0.36,
+     "position_median": 0.09,
+     "position_p95": 0.37,
+     "picture_mean": 0.664,
+     "picture_worst_quarter": 0.598,
+     "picture_whole_page_mean": 0.891
+    },
+    "libreoffice": {
+     "pages": 7,
+     "ref_pages": 7,
+     "page_count_equal": true,
+     "ref_lines": 261,
+     "lines_matched": 257,
+     "line_agreement": 98.5,
+     "page_breaks": 6,
+     "page_breaks_same": 6,
+     "page_break_agreement": 100.0,
+     "left_median": 0.06,
+     "left_p95": 0.08,
+     "baseline_median": 0.06,
+     "baseline_p95": 11.35,
+     "position_median": 0.09,
+     "position_p95": 11.35,
+     "picture_mean": 0.594,
+     "picture_worst_quarter": 0.306,
+     "picture_whole_page_mean": 0.866
+    }
+   },
+   "ours_report": {
+    "pages": 7,
+    "fonts_asked": [
+     "Arial",
+     "Arial Black"
+    ],
+    "fonts_missing": {},
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "021-wipo-a-68-7-en",
+   "pages": 36,
+   "tags": [
+    "report-toc-headers-footers",
+    "tables",
+    "footnotes-endnotes",
+    "pictures",
+    "charts"
+   ],
+   "doubts": [
+    "first-300 text overlap 0.95 (header/cover text ordering differs)"
+   ],
+   "engines": {
+    "ours": {
+     "pages": 36,
+     "ref_pages": 36,
+     "page_count_equal": true,
+     "ref_lines": 1891,
+     "lines_matched": 1270,
+     "line_agreement": 67.2,
+     "page_breaks": 35,
+     "page_breaks_same": 19,
+     "page_break_agreement": 54.3,
+     "left_median": 0.02,
+     "left_p95": 0.14,
+     "baseline_median": 0.1,
+     "baseline_p95": 221.1,
+     "position_median": 0.11,
+     "position_p95": 221.1,
+     "picture_mean": 0.53,
+     "picture_worst_quarter": 0.118,
+     "picture_whole_page_mean": 0.734
+    },
+    "libreoffice": {
+     "pages": 36,
+     "ref_pages": 36,
+     "page_count_equal": true,
+     "ref_lines": 1891,
+     "lines_matched": 1529,
+     "line_agreement": 80.9,
+     "page_breaks": 35,
+     "page_breaks_same": 11,
+     "page_break_agreement": 31.4,
+     "left_median": 0.08,
+     "left_p95": 8.59,
+     "baseline_median": 74.32,
+     "baseline_p95": 221.14,
+     "position_median": 74.32,
+     "position_p95": 221.14,
+     "picture_mean": 0.275,
+     "picture_worst_quarter": 0.056,
+     "picture_whole_page_mean": 0.566
+    }
+   },
+   "ours_report": {
+    "pages": 36,
+    "fonts_asked": [
+     "Aptos",
+     "Arial",
+     "Arial Black",
+     "Segoe UI"
+    ],
+    "fonts_missing": {
+     "Aptos": "Arial"
+    },
+    "unsupported": {
+     "inline chart, diagram or shape (drawn as a box)": 17,
+     "vertically merged cells": 6
+    }
+   }
+  },
+  {
+   "name": "022-wipo-a-68-8-ar",
+   "pages": 19,
+   "tags": [
+    "report-toc-headers-footers",
+    "table-heavy",
+    "footnotes-endnotes",
+    "pictures",
+    "non-english",
+    "right-to-left"
+   ],
+   "doubts": [
+    "Arabic text extraction from the PDF is partly garbled/reordered; first-300 check passed only at a relaxed threshold (score 0.67); last paragraph matched fully"
+   ],
+   "engines": {
+    "ours": {
+     "pages": 23,
+     "ref_pages": 19,
+     "page_count_equal": false,
+     "ref_lines": 1441,
+     "lines_matched": 34,
+     "line_agreement": 2.4,
+     "page_breaks": 18,
+     "page_breaks_same": 5,
+     "page_break_agreement": 27.8,
+     "left_median": 376.8,
+     "left_p95": 445.88,
+     "baseline_median": 0.12,
+     "baseline_p95": 2.18,
+     "position_median": 376.8,
+     "position_p95": 445.88,
+     "picture_mean": 0.087,
+     "picture_worst_quarter": 0.002,
+     "picture_whole_page_mean": 0.516
+    },
+    "libreoffice": {
+     "pages": 19,
+     "ref_pages": 19,
+     "page_count_equal": true,
+     "ref_lines": 1441,
+     "lines_matched": 123,
+     "line_agreement": 8.5,
+     "page_breaks": 18,
+     "page_breaks_same": 12,
+     "page_break_agreement": 66.7,
+     "left_median": 1.3,
+     "left_p95": 29.27,
+     "baseline_median": 0.23,
+     "baseline_p95": 20.42,
+     "position_median": 1.9,
+     "position_p95": 36.65,
+     "picture_mean": 0.341,
+     "picture_worst_quarter": 0.146,
+     "picture_whole_page_mean": 0.787
+    }
+   },
+   "ours_report": {
+    "pages": 23,
+    "fonts_asked": [
+     "Arial",
+     "Arial Black",
+     "Calibri",
+     "Helvetica",
+     "Symbol",
+     "Times New Roman"
+    ],
+    "fonts_missing": {
+     "Helvetica": "Arial"
+    },
+    "unsupported": {
+     "complex script characters (no joining, no right-to-left order)": 23885,
+     "floating picture or shape (VML)": 7,
+     "floating shape or chart (not drawn)": 2,
+     "floating table": 4,
+     "numbering format arabicAbjad": 6,
+     "right-to-left paragraph": 337,
+     "text beside a floating object": 1,
+     "text frame (framePr)": 1
+    }
+   }
+  },
+  {
+   "name": "023-wipo-a-68-8-zh",
+   "pages": 18,
+   "tags": [
+    "report-toc-headers-footers",
+    "table-heavy",
+    "footnotes-endnotes",
+    "pictures",
+    "non-english",
+    "cjk"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 18,
+     "ref_pages": 18,
+     "page_count_equal": true,
+     "ref_lines": 469,
+     "lines_matched": 293,
+     "line_agreement": 62.5,
+     "page_breaks": 17,
+     "page_breaks_same": 16,
+     "page_break_agreement": 94.1,
+     "left_median": 0.04,
+     "left_p95": 0.28,
+     "baseline_median": 3.81,
+     "baseline_p95": 141.66,
+     "position_median": 3.84,
+     "position_p95": 154.37,
+     "picture_mean": 0.276,
+     "picture_worst_quarter": 0.122,
+     "picture_whole_page_mean": 0.722
+    },
+    "libreoffice": {
+     "pages": 18,
+     "ref_pages": 18,
+     "page_count_equal": true,
+     "ref_lines": 469,
+     "lines_matched": 361,
+     "line_agreement": 77.0,
+     "page_breaks": 17,
+     "page_breaks_same": 17,
+     "page_break_agreement": 100.0,
+     "left_median": 0.06,
+     "left_p95": 2.62,
+     "baseline_median": 16.15,
+     "baseline_p95": 179.4,
+     "position_median": 16.15,
+     "position_p95": 179.4,
+     "picture_mean": 0.252,
+     "picture_worst_quarter": 0.087,
+     "picture_whole_page_mean": 0.712
+    }
+   },
+   "ours_report": {
+    "pages": 18,
+    "fonts_asked": [
+     "Aptos",
+     "Arial",
+     "Arial Black",
+     "Calibri",
+     "Helvetica",
+     "KaiTi",
+     "STXihei",
+     "SimHei",
+     "SimSun",
+     "Symbol",
+     "Times New Roman"
+    ],
+    "fonts_missing": {
+     "Aptos": "Arial",
+     "Helvetica": "Arial",
+     "KaiTi": "SimSun",
+     "STXihei": "Times New Roman",
+     "SimHei": "Courier New"
+    },
+    "unsupported": {
+     "bold face missing (regular used)": 3,
+     "floating shape or chart (not drawn)": 2,
+     "text frame (framePr)": 1
+    }
+   }
+  },
+  {
+   "name": "024-govuk-request-flexible-working-docx-form",
+   "pages": 3,
+   "tags": [
+    "letter-memo-notice",
+    "footnotes-endnotes",
+    "form"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 3,
+     "ref_pages": 3,
+     "page_count_equal": true,
+     "ref_lines": 68,
+     "lines_matched": 68,
+     "line_agreement": 100.0,
+     "page_breaks": 2,
+     "page_breaks_same": 2,
+     "page_break_agreement": 100.0,
+     "left_median": 0.02,
+     "left_p95": 0.02,
+     "baseline_median": 0.05,
+     "baseline_p95": 0.15,
+     "position_median": 0.06,
+     "position_p95": 0.15,
+     "picture_mean": 0.911,
+     "picture_worst_quarter": 0.888,
+     "picture_whole_page_mean": 0.977
+    },
+    "libreoffice": {
+     "pages": 3,
+     "ref_pages": 3,
+     "page_count_equal": true,
+     "ref_lines": 68,
+     "lines_matched": 68,
+     "line_agreement": 100.0,
+     "page_breaks": 2,
+     "page_breaks_same": 2,
+     "page_break_agreement": 100.0,
+     "left_median": 0.08,
+     "left_p95": 0.08,
+     "baseline_median": 0.07,
+     "baseline_p95": 0.23,
+     "position_median": 0.11,
+     "position_p95": 0.24,
+     "picture_mean": 0.87,
+     "picture_worst_quarter": 0.856,
+     "picture_whole_page_mean": 0.966
+    }
+   },
+   "ours_report": {
+    "pages": 3,
+    "fonts_asked": [
+     "Arial",
+     "Symbol"
+    ],
+    "fonts_missing": {},
+    "unsupported": {}
+   }
+  },
+  {
+   "name": "025-usda-nims-ics-209-form",
+   "pages": 5,
+   "tags": [
+    "table-heavy",
+    "form"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 5,
+     "ref_pages": 5,
+     "page_count_equal": true,
+     "ref_lines": 261,
+     "lines_matched": 210,
+     "line_agreement": 80.5,
+     "page_breaks": 4,
+     "page_breaks_same": 4,
+     "page_break_agreement": 100.0,
+     "left_median": 0.11,
+     "left_p95": 0.45,
+     "baseline_median": 0.18,
+     "baseline_p95": 2.3,
+     "position_median": 0.22,
+     "position_p95": 2.33,
+     "picture_mean": 0.644,
+     "picture_worst_quarter": 0.457,
+     "picture_whole_page_mean": 0.788
+    },
+    "libreoffice": {
+     "pages": 5,
+     "ref_pages": 5,
+     "page_count_equal": true,
+     "ref_lines": 261,
+     "lines_matched": 259,
+     "line_agreement": 99.2,
+     "page_breaks": 4,
+     "page_breaks_same": 4,
+     "page_break_agreement": 100.0,
+     "left_median": 0.05,
+     "left_p95": 0.55,
+     "baseline_median": 0.17,
+     "baseline_p95": 0.28,
+     "position_median": 0.21,
+     "position_p95": 0.58,
+     "picture_mean": 0.825,
+     "picture_worst_quarter": 0.757,
+     "picture_whole_page_mean": 0.899
+    }
+   },
+   "ours_report": {
+    "pages": 5,
+    "fonts_asked": [
+     "Arial",
+     "Calibri"
+    ],
+    "fonts_missing": {},
+    "unsupported": {
+     "floating shape or chart (not drawn)": 21,
+     "rotated text in a table cell": 2,
+     "vertically merged cells": 132
+    }
+   }
+  },
+  {
+   "name": "026-un-s-2025-110-en",
+   "pages": 2,
+   "tags": [
+    "letter-memo-notice",
+    "tables",
+    "pictures"
+   ],
+   "doubts": [],
+   "engines": {
+    "ours": {
+     "pages": 2,
+     "ref_pages": 2,
+     "page_count_equal": true,
+     "ref_lines": 90,
+     "lines_matched": 84,
+     "line_agreement": 93.3,
+     "page_breaks": 1,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
+     "left_median": 0.03,
+     "left_p95": 0.28,
+     "baseline_median": 0.93,
+     "baseline_p95": 1.61,
+     "position_median": 0.94,
+     "position_p95": 1.64,
+     "picture_mean": 0.53,
+     "picture_worst_quarter": 0.502,
+     "picture_whole_page_mean": 0.816
+    },
+    "libreoffice": {
+     "pages": 3,
+     "ref_pages": 2,
+     "page_count_equal": false,
+     "ref_lines": 90,
+     "lines_matched": 63,
+     "line_agreement": 70.0,
+     "page_breaks": 1,
+     "page_breaks_same": 1,
+     "page_break_agreement": 100.0,
+     "left_median": 0.07,
+     "left_p95": 0.57,
+     "baseline_median": 2.9,
+     "baseline_p95": 10.34,
+     "position_median": 2.9,
+     "position_p95": 10.34,
+     "picture_mean": 0.164,
+     "picture_worst_quarter": 0.0,
+     "picture_whole_page_mean": 0.462
+    }
+   },
+   "ours_report": {
+    "pages": 2,
+    "fonts_asked": [
+     "Barcode 3 of 9 by request",
+     "Times New Roman"
+    ],
+    "fonts_missing": {
+     "Barcode 3 of 9 by request": "Arial"
+    },
+    "unsupported": {}
+   }
+  }
+ ],
+ "totals": {
+  "ours": {
+   "documents": 26,
+   "page_count_equal": 22,
+   "line_agreement": 78.4,
+   "page_break_agreement": 76.0,
+   "position_median_mean_of_documents": 18.409,
+   "position_p95_mean_of_documents": 83.751,
+   "picture_mean_weighted_by_pages": 0.534,
+   "picture_worst_quarter_mean_of_documents": 0.381
+  },
+  "libreoffice": {
+   "documents": 26,
+   "page_count_equal": 21,
+   "line_agreement": 61.6,
+   "page_break_agreement": 56.4,
+   "position_median_mean_of_documents": 9.242,
+   "position_p95_mean_of_documents": 52.686,
+   "picture_mean_weighted_by_pages": 0.419,
+   "picture_worst_quarter_mean_of_documents": 0.295
+  }
+ },
+ "ours_against_libreoffice": {
+  "line_agreement": {
+   "ours_better": 16,
+   "tie": 3,
+   "ours_worse": 7,
+   "not_compared": 0
+  },
+  "page_break_agreement": {
+   "ours_better": 9,
+   "tie": 10,
+   "ours_worse": 5,
+   "not_compared": 2
+  },
+  "position_median": {
+   "ours_better": 18,
+   "tie": 2,
+   "ours_worse": 6,
+   "not_compared": 0
+  },
+  "position_p95": {
+   "ours_better": 17,
+   "tie": 0,
+   "ours_worse": 9,
+   "not_compared": 0
+  },
+  "picture_mean": {
+   "ours_better": 19,
+   "tie": 0,
+   "ours_worse": 7,
+   "not_compared": 0
+  },
+  "picture_worst_quarter": {
+   "ours_better": 19,
+   "tie": 0,
+   "ours_worse": 7,
+   "not_compared": 0
+  },
+  "page_count_equal": {
+   "ours_better": 3,
+   "tie": 21,
+   "ours_worse": 2,
+   "not_compared": 0
+  }
+ },
+ "speed": {
+  "method": "fresh process per document, engines taking turns, 3 runs each, medians, seconds",
+  "documents": [
+   {
+    "name": "001-un-a-79-500-en",
+    "pages": 19,
+    "ours_seconds": 0.496,
+    "libreoffice_seconds": 1.573
+   },
+   {
+    "name": "002-un-a-hrc-58-10-en",
+    "pages": 20,
+    "ours_seconds": 0.446,
+    "libreoffice_seconds": 1.381
+   },
+   {
+    "name": "003-un-s-2025-100-en",
+    "pages": 2,
+    "ours_seconds": 0.291,
+    "libreoffice_seconds": 1.189
+   },
+   {
+    "name": "004-un-s-2025-102-zh",
+    "pages": 2,
+    "ours_seconds": 0.309,
+    "libreoffice_seconds": 1.235
+   },
+   {
+    "name": "005-un-a-hrc-58-10-ar",
+    "pages": 23,
+    "ours_seconds": 0.54,
+    "libreoffice_seconds": 1.627
+   },
+   {
+    "name": "006-oasis-docbook-v5-2-cs01",
+    "pages": 11,
+    "ours_seconds": 0.318,
+    "libreoffice_seconds": 1.281
+   },
+   {
+    "name": "007-oasis-sqrap-v1-0-cs01",
+    "pages": 45,
+    "ours_seconds": 0.677,
+    "libreoffice_seconds": 1.887
+   },
+   {
+    "name": "008-oasis-ecf-v4",
+    "pages": 56,
+    "ours_seconds": 0.651,
+    "libreoffice_seconds": 2.133
+   },
+   {
+    "name": "009-oasis-new-in-odata-v4",
+    "pages": 22,
+    "ours_seconds": 0.35,
+    "libreoffice_seconds": 1.319
+   },
+   {
+    "name": "010-oasis-odata-v4-01-part2-url-conventions",
+    "pages": 55,
+    "ours_seconds": 0.531,
+    "libreoffice_seconds": 2.04
+   },
+   {
+    "name": "011-oasis-odata-v4-01-part3-csdl",
+    "pages": 2,
+    "ours_seconds": 0.286,
+    "libreoffice_seconds": 1.241
+   },
+   {
+    "name": "012-unep-chairs-draft-text-proposal-13-august",
+    "pages": 12,
+    "ours_seconds": 0.363,
+    "libreoffice_seconds": 1.377
+   },
+   {
+    "name": "013-defra-declaration-authorisation-english-only",
+    "pages": 1,
+    "ours_seconds": 0.245,
+    "libreoffice_seconds": 1.203
+   },
+   {
+    "name": "014-defra-declaration-authorisation-english-and",
+    "pages": 1,
+    "ours_seconds": 0.261,
+    "libreoffice_seconds": 0.923
+   },
+   {
+    "name": "015-forestry-220921-smallwoodlandmanagement-plan",
+    "pages": 6,
+    "ours_seconds": 0.441,
+    "libreoffice_seconds": 2.117
+   },
+   {
+    "name": "016-ofsted-ey-health-declaration-form",
+    "pages": 16,
+    "ours_seconds": 0.342,
+    "libreoffice_seconds": 1.456
+   },
+   {
+    "name": "017-ofsted-sc-health-declaration-form",
+    "pages": 8,
+    "ours_seconds": 0.286,
+    "libreoffice_seconds": 1.309
+   },
+   {
+    "name": "018-wipo-a-65-1-en",
+    "pages": 5,
+    "ours_seconds": 0.286,
+    "libreoffice_seconds": 1.186
+   },
+   {
+    "name": "019-wipo-a-65-5-en",
+    "pages": 43,
+    "ours_seconds": 0.455,
+    "libreoffice_seconds": 1.896
+   },
+   {
+    "name": "020-wipo-a-68-2-en",
+    "pages": 7,
+    "ours_seconds": 0.279,
+    "libreoffice_seconds": 1.162
+   },
+   {
+    "name": "021-wipo-a-68-7-en",
+    "pages": 36,
+    "ours_seconds": 0.454,
+    "libreoffice_seconds": 2.732
+   },
+   {
+    "name": "022-wipo-a-68-8-ar",
+    "pages": 19,
+    "ours_seconds": 0.449,
+    "libreoffice_seconds": 1.74
+   },
+   {
+    "name": "023-wipo-a-68-8-zh",
+    "pages": 18,
+    "ours_seconds": 0.42,
+    "libreoffice_seconds": 1.804
+   },
+   {
+    "name": "024-govuk-request-flexible-working-docx-form",
+    "pages": 3,
+    "ours_seconds": 0.231,
+    "libreoffice_seconds": 1.056
+   },
+   {
+    "name": "025-usda-nims-ics-209-form",
+    "pages": 5,
+    "ours_seconds": 0.339,
+    "libreoffice_seconds": 1.474
+   },
+   {
+    "name": "026-un-s-2025-110-en",
+    "pages": 2,
+    "ours_seconds": 0.289,
+    "libreoffice_seconds": 1.184
+   }
+  ],
+  "failures": 0,
+  "median_of_documents": {
+   "ours": 0.346,
+   "libreoffice": 1.379
+  },
+  "total": {
+   "ours": 10.04,
+   "libreoffice": 39.52
+  },
+  "ours_faster_in": 26,
+  "compared": 26
+ },
+ "sizes": {
+  "deskport_python_bytes": 142539,
+  "typeport_python_and_library_bytes": 272637,
+  "libreoffice_install_bytes": 722614505,
+  "note": "deskport also needs bookport's PDF writer, which Latheport already ships, and the fonts of the system"
+ }
+}
