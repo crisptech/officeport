@@ -153,6 +153,7 @@ class LineFrag:
         "widow",
     )
     splittable = False
+    headers = ()
 
     @property
     def hangs(self) -> bool:
@@ -199,6 +200,7 @@ class RowFrag:
         "cells",
         "count",
         "exact",
+        "headers",
         "height",
         "index",
         "keep_lines",
@@ -229,6 +231,7 @@ class RowFrag:
         self.widow = False
         self.keep_lines = False
         self.top_edge = self.bottom_edge = True
+        self.headers: list = []  # the table's header rows, when this row is not one of them (17.4.50)
         self.notes = [n for c in cells for f in c[2] for n in f.notes]
         # The line above a row takes its width: Word's rows are that much taller (0.5 pt a row
         # in a table with half-point lines).
@@ -275,6 +278,7 @@ class RowFrag:
         top.height = min(max(top.height, 0.0), room)
         # Word closes the row at the foot of the page and opens it again, with its line, on the next.
         rest.section_after, rest.keep_next = self.section_after, self.keep_next
+        rest.headers = self.headers
         return top, rest
 
     def emit(self, out: list, x: float, y: float) -> None:
@@ -915,6 +919,14 @@ class Layout:
             if row.header and r == 0 and count > 1:
                 frag.keep_next = True
             rows.append(frag)
+        # Header rows are the rows from the top that are marked so; they come again at the top
+        # of every page the table continues on.
+        lead = 0
+        while lead < count and table.rows[lead].header:
+            lead += 1
+        if 0 < lead < count and sum(f.height for f in rows[:lead]) < 216:
+            for frag in rows[lead:]:
+                frag.headers = rows[:lead]
         return rows
 
     # --- pages -------------------------------------------------------------------------------------
@@ -1021,6 +1033,10 @@ class Layout:
             new_section = None
             while i < n:
                 f = frags[i]
+                if i == start and f.headers and not placed and y + sum(h.height for h in f.headers) + f.height <= bottom:
+                    for header in f.headers:  # a table that continues: its header rows first
+                        placed.append((header, y, [], 0.0))
+                        y += header.height
                 if f.break_before and i > start:
                     next_dropped = self.doc.compat >= 15 or f.break_before == "para"
                     break

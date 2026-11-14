@@ -24,4 +24,6 @@
 - Bullets and signs from the Symbol and Wingdings fonts are real characters in the PDF's text ("−", "•", "◼"), so they can be found and copied.
 - Floating pictures, text boxes with their text and straight line shapes are placed where their anchors say (page, margin, column, paragraph or line; offset or alignment), in front of or behind the text. Text keeps clear of wide objects that ask for it.
 - Text frames aligned to the bottom stand at the foot of the text area, out of the flow.
+- Table header rows come again at the top of every page the table continues on.
+- A missing East Asian font is replaced by an installed East Asian font (a sans serif for SimHei or STXihei, a serif otherwise), no longer by Courier New.
 - `benchmarks/diff.py --first`: for each document the first line where a PDF departs from Word's, and the pages lost after it.

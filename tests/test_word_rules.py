@@ -313,6 +313,19 @@ def test_the_line_above_a_table_row_takes_its_width(tmp_path, arial):
     assert plain[1][1] - plain[0][1] == pytest.approx(line, abs=0.001)
 
 
+def test_header_rows_come_again_on_every_page_of_the_table(tmp_path, arial):
+    rows = [para("Term")] + [para(f"row{k}") for k in range(70)]
+    table = table_xml(rows).replace("<w:tr>", "<w:tr><w:trPr><w:tblHeader/></w:trPr>", 1)
+    pages = pages_of(tmp_path, table + para(""))
+    assert len(pages) == 2
+    first, second = ([t for _x, _y, t in texts(p)] for p in pages)
+    assert first[0] == "Term" and second[0] == "Term"  # the header row again, then the table goes on
+    assert second[1] == f"row{len(first) - 1}"
+    assert len(first) + len(second) == 72
+    plain = pages_of(tmp_path, table_xml(rows) + para(""))  # not marked as a header: it comes once
+    assert [t for p in plain for _x, _y, t in texts(p)].count("Term") == 1
+
+
 def test_a_numbered_style_takes_the_indents_of_its_level(tmp_path):
     # Heading 3 is based on Heading 2, which sets a left indent; Heading 3 brings its own list
     # level, and that level's indents replace the inherited one (Word: the number at the margin).

@@ -1017,8 +1017,6 @@ class Reader:
                         row.cant_split = _on(child)
                     elif name == "tblHeader":
                         row.header = _on(child)
-                        if row.header:
-                            self.doc.unsupported["table header rows repeated on each page"] += 1
                     elif name == "gridBefore":
                         skip = _int(child.get(W + "val"))
             row.before = sum(grid[:skip])
