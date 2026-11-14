@@ -39,6 +39,17 @@ def _east_asian(ch: str) -> bool:
             or 0xFF00 <= c <= 0xFFEF or c >= 0x20000)
 
 
+def _shifted(ops: list, down: float) -> list:
+    """Line operations moved down."""
+    out = []
+    for op in ops:
+        if op[0] == "L":
+            out.append(("L", op[1], op[2] + down, op[3], op[4] + down, op[5], op[6]))
+        else:
+            out.append((op[0], op[1], op[2] + down, *op[3:]))
+    return out
+
+
 def _complex(ch: str) -> bool:
     c = ord(ch)
     return 0x0590 <= c <= 0x08FF or 0xFB1D <= c <= 0xFDFF or 0xFE70 <= c <= 0xFEFF
@@ -415,7 +426,7 @@ class Layout:
                 stops[round(pos, 2)] = (pos, kind, leader)
         return sorted(stops.values())
 
-    def paragraph(self, para: Paragraph, width: float) -> list:
+    def paragraph(self, para: Paragraph, width: float, top_edge: bool = True, bottom_edge: bool = True) -> list:
         pp = para.pp
         left = pp.get("ind_left", 0.0)
         first = left + pp.get("ind_first", 0.0)
@@ -623,7 +634,8 @@ class Layout:
                     # never lower than a line of text in the picture's own run would be.
                     floor = max(floor, (face.ascent + face.descent + face.gap) * a.size)
                     continue
-                if not a.fmt.vert or len(line) == 1:
+                # A tab does not make a line taller: Word leaves its font out of the line's height.
+                if kind != "tab" and (not a.fmt.vert or len(line) == 1):
                     ascent = max(ascent, face.ascent * a.size)
                     descent = max(descent, face.descent * a.size)
                     gap = max(gap, face.gap * a.size)
@@ -713,36 +725,77 @@ class Layout:
             for frag in frags:
                 frag.unnumbered = True
         if pp.get("pageBreakBefore"):
-            frags[0].break_before = True
-        self.decorate(para, frags, left, limit)
+            frags[0].break_before = "para"
+        self.decorate(para, frags, min(left, first), limit, top_edge, bottom_edge)
         if break_next:
             frags[-1].section_after = frags[-1].section_after or "page"
         return frags
 
-    def decorate(self, para: Paragraph, frags: list, left: float, limit: float) -> None:
-        """Paragraph borders above and below (lines only; they take no room here)."""
-        borders = para.pp.get("borders")
-        if para.pp.get("shd"):
-            self.unsupported["paragraph shading"] += 1
-        if not borders:
-            return
-        for edge, frag in (("top", frags[0]), ("bottom", frags[-1])):
+    def decorate(self, para: Paragraph, frags: list, left: float, limit: float, top_edge: bool, bottom_edge: bool) -> None:
+        """Paragraph borders and shading (17.3.1.24, 17.3.1.31). A border above takes its space and its
+        width above the first line, a border below the same below the last line (measured in Word's
+        PDFs: 3.5 pt for a half-point line 3 pt from the text). Between paragraphs with the same
+        borders there is no line (`top_edge`, `bottom_edge` are off), or the "between" border."""
+        borders = para.pp.get("borders") or {}
+        fill = para.pp.get("shd")
+
+        def on(edge: str):
             border = borders.get(edge)
-            if border and border[0] != "none":
-                y = -border[2] - border[1] / 2 if edge == "top" else frag.height + border[2] + border[1] / 2
-                frag.ops.append(("L", left, y, limit, y, border[1], border[3]))
-        if any(borders.get(e) and borders[e][0] != "none" for e in ("left", "right")):
-            self.unsupported["paragraph borders at the sides"] += 1
+            return border if border and border[0] != "none" else None
+
+        top = on("top") if top_edge else None
+        bottom = on("bottom") if bottom_edge else on("between")
+        side_left, side_right = on("left"), on("right")
+        if not (top or bottom or side_left or side_right or fill):
+            return
+        x0 = left - (side_left[2] + side_left[1] if side_left else 0.0)
+        x1 = limit + (side_right[2] + side_right[1] if side_right else 0.0)
+        if top:
+            room = top[2] + top[1]
+            first = frags[0]
+            first.ops = _shifted(first.ops, room)
+            first.height += room
+            first.baseline += room
+        if bottom:
+            frags[-1].height += bottom[2] + bottom[1]
+        for frag in frags:
+            extra = []
+            if fill:
+                extra.append(("R", x0, 0.0, x1 - x0, frag.height, fill))
+            if side_left:
+                extra.append(("L", x0 + side_left[1] / 2, 0.0, x0 + side_left[1] / 2, frag.height, side_left[1], side_left[3]))
+            if side_right:
+                extra.append(("L", x1 - side_right[1] / 2, 0.0, x1 - side_right[1] / 2, frag.height, side_right[1], side_right[3]))
+            if extra:
+                frag.ops = extra + frag.ops
+        if top:
+            frags[0].ops.append(("L", x0, top[1] / 2, x1, top[1] / 2, top[1], top[3]))
+        if bottom:
+            y = frags[-1].height - bottom[1] / 2
+            frags[-1].ops.append(("L", x0, y, x1, y, bottom[1], bottom[3]))
 
     # --- blocks and tables -------------------------------------------------------------------------
+
+    @staticmethod
+    def same_frame(a, b) -> bool:
+        """Whether two neighbours are paragraphs with the same borders and indents: one frame."""
+        if not (isinstance(a, Paragraph) and isinstance(b, Paragraph)):
+            return False
+        pa, pb = a.pp, b.pp
+        return bool(pa.get("borders")) and pa.get("borders") == pb.get("borders") \
+            and pa.get("ind_left", 0.0) == pb.get("ind_left", 0.0) and pa.get("ind_right", 0.0) == pb.get("ind_right", 0.0)
 
     def blocks(self, blocks: list, width: float) -> list:
         out: list = []
         previous = None
-        for block in blocks:
+        for k, block in enumerate(blocks):
             if isinstance(block, Paragraph):
-                frags = self.paragraph(block, width)
                 pp = block.pp
+                if pp.get("borders"):
+                    frags = self.paragraph(block, width, not (k > 0 and self.same_frame(blocks[k - 1], block)),
+                                           not (k + 1 < len(blocks) and self.same_frame(block, blocks[k + 1])))
+                else:
+                    frags = self.paragraph(block, width)
                 if previous is not None and pp.get("pStyle") == previous.pp.get("pStyle"):
                     if pp.get("contextualSpacing"):
                         frags[0].before = 0.0
@@ -842,17 +895,25 @@ class Layout:
             if isinstance(block, Paragraph) and block.section is not None:
                 s = sections[index]
                 part = self.blocks(doc.blocks[start:k + 1], s.page_width - s.left - s.right)
+                self.join_sections(frags, part)
                 frags.extend(part)
                 start = k + 1
                 index += 1
         s = sections[index]
-        frags.extend(self.blocks(doc.blocks[start:], s.page_width - s.left - s.right))
+        part = self.blocks(doc.blocks[start:], s.page_width - s.left - s.right)
+        self.join_sections(frags, part)
+        frags.extend(part)
         pages = self.paginate(frags, sections)
         self.page_count = len(pages)
         out = []
         for page in pages:
             out.append(self.finish(page))
         return out
+
+    def join_sections(self, done: list, part: list) -> None:
+        """Between two sections, as between two paragraphs, the larger of "after" and "before" counts."""
+        if done and part and not self.doc.add_spacing and isinstance(done[-1], LineFrag) and isinstance(part[0], LineFrag):
+            part[0].before = max(0.0, part[0].before - done[-1].after)
 
     def paginate(self, frags: list, sections: list) -> list:
         pages = []
@@ -891,10 +952,12 @@ class Layout:
             notes_height = 0.0
             seen: set = set()
             next_natural = False
+            next_dropped = False
             new_section = None
             while i < n:
                 f = frags[i]
                 if f.break_before and i > start:
+                    next_dropped = f.break_before == "para"
                     break
                 before = f.before if (i > start or not natural) else 0.0
                 fresh = [note for note in f.notes if note not in seen]
@@ -940,7 +1003,7 @@ class Layout:
                         continue
                     break
             pages.append(page)
-            natural = next_natural
+            natural = next_natural or next_dropped
             number += 1
             first_of_section = False
             if new_section is not None and not next_natural:

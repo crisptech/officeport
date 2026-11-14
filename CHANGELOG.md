@@ -9,3 +9,8 @@
 - A scorer that measures any engine's PDF against the PDF Microsoft Word exported: page count, line agreement, page-break agreement, line positions, page picture similarity; with controls that must fail.
 - Measured on 26 documents (439 pages): Word's lines found on the same page 54.0 % (LibreOffice 61.6 %), Word's page count in 18 documents (LibreOffice 21), median time per document 0.33 s (LibreOffice 1.35 s), installed size 0.4 MB with typeport (LibreOffice 723 MB).
 - Damaged documents give an error, never a crash: 2150 mutated documents in the tests, 0 crashes, 0 hangs.
+- Paragraph borders take the room Word gives them (their space and width above and below), paragraphs with the same borders share one frame, and paragraph shading and side borders are drawn.
+- A paragraph with "page break before" starts at the top of the page without its space before; the first paragraph of a section keeps it, less the space after of the paragraph before.
+- A tab no longer makes a line taller when its font is larger than the text's (tables of contents keep Word's line distance).
+- A list level override that says nothing starts that level at 0, as Word shows it ("1.0").
+- `benchmarks/diff.py --first`: for each document the first line where a PDF departs from Word's, and the pages lost after it.

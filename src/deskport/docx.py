@@ -462,6 +462,8 @@ class Reader:
                     overrides[ilvl] = self.level(over.find(W + "lvl"))
                 if over.find(W + "startOverride") is not None:
                     starts[ilvl] = _int(over.find(W + "startOverride").get(W + "val"), 1)
+                elif over.find(W + "lvl") is None:
+                    starts[ilvl] = 0  # an override that says nothing: Word starts that level at 0
             self.nums[num.get(W + "numId")] = {"abstract": ref.get(W + "val"), "levels": overrides, "starts": starts}
 
     def numbering(self, num_id: str | None, ilvl: int) -> tuple[dict, str] | None:
