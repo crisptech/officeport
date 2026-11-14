@@ -87,6 +87,17 @@ def test_a_section_starts_with_the_space_before_less_the_space_after_before_it(t
     assert texts(pages[1])[0][1] == pytest.approx(72 + 20 + first_baseline(arial), abs=0.001)
 
 
+def test_an_empty_paragraph_with_a_break_does_not_take_a_page_of_its_own(tmp_path, arial):
+    # 50 lines fill the page; the empty paragraph that ends the section does not fit under them.
+    # Word leaves it at the foot of the page: the next section starts on page 2, not on page 3.
+    assert 50 * line_height(arial) < 841.9 - 144 < 51 * line_height(arial)
+    full = "".join(para(f"line{k}") for k in range(50))
+    for ending in (f"<w:p><w:pPr>{SECTION}</w:pPr></w:p>", '<w:p><w:r><w:br w:type="page"/></w:r></w:p>'):
+        pages = pages_of(tmp_path, full + ending + para("after"))
+        assert [len(texts(p)) for p in pages] == [50, 1]
+        assert texts(pages[1])[0][2] == "after"
+
+
 def test_a_tab_does_not_make_a_line_taller(tmp_path, arial):
     # Tables of contents: the tab between number and title is in another, larger font, and Word's
     # lines stay 14.52 points apart all the same.

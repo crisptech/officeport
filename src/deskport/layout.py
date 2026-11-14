@@ -142,6 +142,12 @@ class LineFrag:
     )
     splittable = False
 
+    @property
+    def hangs(self) -> bool:
+        """An empty paragraph that only carries a page or section break never starts a page of its
+        own: Word leaves it at the foot of the page it does not fit on."""
+        return self.section_after is not None and self.count == 1 and not any(op[0] in "TI" for op in self.ops)
+
     def __init__(self, height: float, baseline: float, ops: list):
         self.height = height
         self.baseline = baseline
@@ -227,6 +233,8 @@ class RowFrag:
         if self.exact and self.min_height > 0:
             return self.min_height
         return max(tallest, self.min_height) + self.top_width
+
+    hangs = False
 
     @property
     def splittable(self) -> bool:
@@ -972,7 +980,7 @@ class Layout:
                         extra += RowFrag.stack_height(self.note_frags(note, width))
                     if not seen:
                         extra += self.note_separator()
-                if y + before + f.height + notes_height + extra > bottom + EPS and i > start:
+                if y + before + f.height + notes_height + extra > bottom + EPS and i > start and not f.hangs:
                     if f.splittable:
                         parts = f.split(bottom - notes_height - y - before)
                         if parts is not None:

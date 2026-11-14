@@ -16,4 +16,5 @@
 - List numbers and bullets in another font raise their line as in Word (by what the font needs above the baseline, not below), and fonts mixed in one line each bring leading and ascent together.
 - Table rows are taller by the width of the line above them, and a row that continues on the next page is closed and opened again with its lines.
 - A style that brings its own list level takes that level's indents instead of the indent it inherits.
+- An empty paragraph that only carries a page or section break stays at the foot of a full page instead of taking a blank page of its own.
 - `benchmarks/diff.py --first`: for each document the first line where a PDF departs from Word's, and the pages lost after it.
