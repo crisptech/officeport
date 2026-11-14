@@ -331,7 +331,7 @@ class Layout:
         if face is None:
             rp = fmt.rp
             family = rp.get("font_" + slot) or rp.get("font_ascii") or rp.get("font_hAnsi") or "Times New Roman"
-            face = fmt.faces[slot] = self.fonts.face(family, fmt.bold, fmt.italic)
+            face = fmt.faces[slot] = self.fonts.face(family, fmt.bold, fmt.italic, slot if slot in ("eastAsia", "cs") else "")
         return face
 
     def pieces(self, text: str, fmt: Format) -> list:

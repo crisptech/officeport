@@ -22,6 +22,11 @@ STAND_INS = {
 FALLBACKS = ("Segoe UI Symbol", "SimSun", "Microsoft YaHei", "Malgun Gothic", "MS Gothic", "Arial", "Segoe UI",
              "Times New Roman", "Tahoma", "Cambria Math")
 LAST_RESORT = ("Times New Roman", "Arial", "Segoe UI", "DejaVu Sans", "Liberation Sans")
+# Stand-ins by script, for a family that is not installed: an East Asian font for the East Asian
+# characters of a run (KaiTi, SimHei, STXihei are often missing), never Courier New.
+EAST_ASIAN_SERIF = ("SimSun", "NSimSun", "Microsoft YaHei", "MS Mincho", "Yu Mincho", "MS Gothic", "Malgun Gothic")
+EAST_ASIAN_SANS = ("Microsoft YaHei", "DengXian", "SimHei", "Yu Gothic", "MS Gothic", "Malgun Gothic", "SimSun")
+COMPLEX_SCRIPT = ("Arial", "Times New Roman", "Segoe UI", "Tahoma")
 
 # What the characters of the two symbol fonts mean, for the text layer of the PDF: documents
 # address them as U+F020 to U+F0FF, which says nothing to a reader of the text. Symbol follows
@@ -124,9 +129,11 @@ class FontBook:
             return None
         return face
 
-    def face(self, family: str, bold: bool, italic: bool) -> Face:
-        """The face for a family as a document names it; a stand-in when it is not installed."""
-        key = (family, bold, italic)
+    def face(self, family: str, bold: bool, italic: bool, script: str = "") -> Face:
+        """The face for a family as a document names it; a stand-in when it is not installed.
+        `script` says what the face is for: "eastAsia" or "cs" (complex scripts) pick the
+        stand-in among fonts that have such characters."""
+        key = (family + "\x00" + script if script else family, bold, italic)
         face = self.faces.get(key)
         if face is not None:
             return face
@@ -142,6 +149,11 @@ class FontBook:
                 choices += [(alt.strip(), bold) for alt in info["alt"].split(",")]
             if lower in STAND_INS:
                 choices.append((STAND_INS[lower], bold))
+            if script == "eastAsia":
+                sans = any(mark in lower for mark in ("hei", "gothic", "sans", "yuan", "dengxian"))
+                choices += [(name, bold) for name in (EAST_ASIAN_SANS if sans else EAST_ASIAN_SERIF)]
+            elif script == "cs":
+                choices += [(name, bold) for name in COMPLEX_SCRIPT]
             choices.append(({"roman": "Times New Roman", "swiss": "Arial", "modern": "Courier New"}.get(
                 info.get("family", ""), "Times New Roman"), bold))
             choices += [(name, bold) for name in LAST_RESORT]

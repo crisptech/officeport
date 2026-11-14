@@ -189,6 +189,18 @@ def test_symbol_font_characters_say_what_they_mean_in_the_text_layer(tmp_path):
     assert [t for _x, _y, t in texts(pages_of(tmp_path, body)[0])] == ["−", "one"]
 
 
+def test_a_missing_east_asian_font_gets_an_east_asian_stand_in():
+    # A family that is not installed, classed "modern" by the document: its Chinese text must
+    # not come out in Courier New, which has no Chinese characters.
+    book = FontBook({"No Such Kai 7f3a": {"alt": "", "family": "modern"}})
+    if not any(typeport.find_font(name) for name in ("SimSun", "Microsoft YaHei", "MS Gothic", "Malgun Gothic")):
+        pytest.skip("no East Asian font is installed")
+    face = book.face("No Such Kai 7f3a", False, False, "eastAsia")
+    assert face.has("中")
+    assert book.missing["No Such Kai 7f3a"] != "Courier New"
+    assert not book.face("No Such Kai 7f3a", False, False).has("中")  # for Latin text the document's class still decides
+
+
 WPS = 'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"'
 DML = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"'
 
