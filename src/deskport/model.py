@@ -86,6 +86,7 @@ class Section:
     footers: dict = field(default_factory=dict)
     page_start: int | None = None
     grid_pitch: float = 0.0  # line pitch when the section snaps lines to a grid, else 0
+    line_numbers: tuple | None = None  # (count by, distance from the text, restart)
 
 
 @dataclass(slots=True)
@@ -96,6 +97,7 @@ class Document:
     default_tab: float = 36.0
     even_and_odd: bool = False
     compat: int = 15
+    line_number_rp: dict | None = None  # run properties of the line number style
     add_spacing: bool = False  # space after and space before add up (the Word 97 rule)
     # What the document needs that the reader or the layout does not do, by name.
     unsupported: Counter = field(default_factory=Counter)

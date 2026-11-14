@@ -82,12 +82,12 @@ class PdfOut:
         out: list[str] = []
         fonts: set = set()
         images: set = set()
-        state = (None, None, None, 0.0)  # font, size, colour, character spacing
+        state = (None, None, None, 0.0, 1.0)  # font, size, colour, character spacing, horizontal scale
         in_text = False
         for op in page["ops"]:
             kind = op[0]
             if kind == "T":
-                _k, x, y, face, size, glyphs, _text, color, spacing = op
+                _k, x, y, face, size, glyphs, _text, color, spacing, scale = op
                 if not glyphs:
                     continue
                 name = self.font(face)
@@ -95,14 +95,16 @@ class PdfOut:
                 if not in_text:
                     out.append("BT")
                     in_text = True
-                    state = (None, None, None, 0.0)
+                    state = (None, None, None, 0.0, 1.0)
                 if state[0] != name or state[1] != size:
                     out.append(f"/{name} {_num(size)} Tf")
                 if state[2] != color:
                     out.append(_rgb(color))
-                if state[3] != spacing:
-                    out.append(f"{_num(spacing)} Tc")
-                state = (name, size, color, spacing)
+                if state[4] != scale:
+                    out.append(f"{_num(scale * 100)} Tz")
+                if state[3] != spacing or state[4] != scale:
+                    out.append(f"{spacing / scale:.3f} Tc")  # PDF scales the spacing too
+                state = (name, size, color, spacing, scale)
                 out.append(f"1 0 0 1 {_num(x)} {_num(height - y)} Tm")
                 out.append("<" + "".join([f"{g:04X}" for g in glyphs]) + "> Tj")
                 continue

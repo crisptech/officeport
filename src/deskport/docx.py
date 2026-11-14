@@ -175,6 +175,9 @@ class Reader:
             if "numbering" in by_kind and pkg.has(by_kind["numbering"]):
                 self.read_numbering(pkg.xml(by_kind["numbering"]))
             self.footnote_part = by_kind.get("footnotes")
+            for sid, style in self.styles.items():
+                if style["type"] == "character" and sid.lower().replace(" ", "") == "linenumber":
+                    self.doc.line_number_rp = {**self.defaults_rp, **self.chain(self.default_para)[1], **self.chain(sid)[1]}
             previous = None
             self.doc.blocks = self.blocks(body, None, 0)
             # Sections: headers and footers are read once the body is, each with its own relationships.
@@ -338,6 +341,8 @@ class Reader:
                 d["shd"] = _fill(child)
             elif name == "framePr":
                 d["frame"] = True
+            elif name == "suppressLineNumbers":
+                d["no_line_numbers"] = _on(child)
             elif name == "outlineLvl":
                 d["outline"] = _int(child.get(W + "val"))
         return d
@@ -457,8 +462,7 @@ class Reader:
                     overrides[ilvl] = self.level(over.find(W + "lvl"))
                 if over.find(W + "startOverride") is not None:
                     starts[ilvl] = _int(over.find(W + "startOverride").get(W + "val"), 1)
-            self.nums[num.get(W + "numId")] = {"abstract": ref.get(W + "val"), "levels": overrides, "starts": starts,
-                                               "own": num.find(W + "lvlOverride") is not None}
+            self.nums[num.get(W + "numId")] = {"abstract": ref.get(W + "val"), "levels": overrides, "starts": starts}
 
     def numbering(self, num_id: str | None, ilvl: int) -> tuple[dict, str] | None:
         """The level definition for a numbered paragraph and its label text, counting it."""
@@ -480,8 +484,8 @@ class Reader:
         lvl = levels.get(ilvl)
         if lvl is None:
             return None
-        # Lists that share a definition count together; a list with overrides counts for itself.
-        counters = self.counters.setdefault(num_id if num["own"] else abstract_id, [None] * 9)
+        # Lists (w:num) that share a definition count together; a start override applies once.
+        counters = self.counters.setdefault(abstract_id, [None] * 9)
         for deeper in range(ilvl + 1, 9):
             counters[deeper] = None
         if ilvl in num["starts"] and (num_id, ilvl) not in self.started:
@@ -540,7 +544,10 @@ class Reader:
                     s.grid_pitch = _twips(child.get(W + "linePitch"))
             elif name in ("headerReference", "footerReference"):
                 refs[(name[:6], child.get(W + "type") or "default")] = child.get(R + "id")
-            elif name in ("pgBorders", "lnNumType", "textDirection", "vAlign"):
+            elif name == "lnNumType":
+                s.line_numbers = (max(_int(child.get(W + "countBy"), 1), 1), _twips(child.get(W + "distance"), 18.0) or 18.0,
+                                  child.get(W + "restart") or "newPage")
+            elif name in ("pgBorders", "textDirection", "vAlign"):
                 self.doc.unsupported["section: " + name] += 1
         if s.columns > 1:
             self.doc.unsupported["text columns"] += 1

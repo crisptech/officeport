@@ -8,7 +8,7 @@ Word's own PDFs of the test documents show; those findings are listed in the REA
 The result is a list of pages, each a list of drawing operations in points from the page's top
 left corner:
 
-    ("T", x, baseline, face, size, glyph ids, text, colour, character spacing)
+    ("T", x, baseline, face, size, glyph ids, text of each glyph, colour, character spacing, horizontal scale)
     ("R", x, y, width, height, colour)                 a filled rectangle
     ("L", x1, y1, x2, y2, line width, colour)          a line
     ("I", x, y, width, height, part name or None)      a picture
@@ -48,7 +48,7 @@ class Format:
     """What the layout needs of a run's properties, worked out once per distinct set."""
 
     __slots__ = ("rp", "size", "bold", "italic", "color", "underline", "strike", "caps", "small_caps", "vert",
-                 "spacing", "kern", "liga", "raise_", "faces", "hint_ea")
+                 "spacing", "kern", "liga", "raise_", "faces", "hint_ea", "scale")
 
     def __init__(self, rp: dict):
         self.rp = rp
@@ -65,6 +65,7 @@ class Format:
         kern = rp.get("kern", 0.0)
         self.kern = bool(kern) and self.size >= kern
         self.liga = bool(rp.get("liga"))
+        self.scale = min(max(rp.get("scale", 100), 1), 600) / 100.0
         self.raise_ = rp.get("position", 0.0)
         self.faces: dict = {}
         self.hint_ea = rp.get("hint") == "eastAsia"
@@ -95,7 +96,7 @@ class LineFrag:
     """One line of a paragraph, ready to be placed."""
 
     __slots__ = ("height", "before", "after", "ops", "para", "index", "count", "widow", "keep_lines", "keep_next",
-                 "break_before", "notes", "section_after", "baseline")
+                 "break_before", "notes", "section_after", "baseline", "unnumbered")
     splittable = False
 
     def __init__(self, height: float, baseline: float, ops: list):
@@ -113,6 +114,7 @@ class LineFrag:
         self.break_before = False
         self.notes: list = []
         self.section_after = None
+        self.unnumbered = False
 
     def emit(self, out: list, x: float, y: float) -> None:
         for op in self.ops:
@@ -225,6 +227,7 @@ class Layout:
         self.page_number = 1
         self.page_count = 1
         self.para_counter = 0
+        self.line_number = 0
         self.pages: list[dict] = []
         self.note_cache: dict = {}
         self.unsupported = doc.unsupported
@@ -289,7 +292,7 @@ class Layout:
         for part, part_size in parts:
             for piece, face in self.pieces(part, fmt):
                 units, glyphs, advances, chars = face.measure(piece, fmt.kern, fmt.liga)
-                width = units * part_size / face.upm + fmt.spacing * len(glyphs)
+                width = units * part_size * fmt.scale / face.upm + fmt.spacing * len(glyphs)
                 out.append(Atom(kind, piece, width, face, part_size, fmt, glyphs, advances, False, extra, rise, chars))
 
     def atoms(self, para: Paragraph) -> list:
@@ -410,7 +413,7 @@ class Layout:
                         if "." in text and atoms[idx].kind == "w":
                             a = atoms[idx]
                             cut = text.index(".")
-                            before += sum(a.advances[:cut]) * a.size / a.face.upm
+                            before += sum(a.advances[:cut]) * a.size * a.fmt.scale / a.face.upm
                             break
                         before += ew
                     shift = stop - before - x0
@@ -479,7 +482,7 @@ class Layout:
                         room = limit - x
                         used, k = 0.0, 0
                         for adv in a.advances:
-                            step = adv * a.size / a.face.upm + a.fmt.spacing
+                            step = adv * a.size * a.fmt.scale / a.face.upm + a.fmt.spacing
                             if used + step > room + EPS:
                                 break
                             used += step
@@ -490,10 +493,10 @@ class Layout:
                             ended = "wrap"
                             break
                         if k < len(a.glyphs):
-                            head = Atom("w", "".join(a.chars[:k]), sum(a.advances[:k]) * a.size / a.face.upm + a.fmt.spacing * k,
+                            head = Atom("w", "".join(a.chars[:k]), sum(a.advances[:k]) * a.size * a.fmt.scale / a.face.upm + a.fmt.spacing * k,
                                         a.face, a.size, a.fmt, a.glyphs[:k], a.advances[:k], True, a.extra, a.rise, a.chars[:k])
                             rest = len(a.glyphs) - k
-                            tail = Atom("w", "".join(a.chars[k:]), sum(a.advances[k:]) * a.size / a.face.upm + a.fmt.spacing * rest,
+                            tail = Atom("w", "".join(a.chars[k:]), sum(a.advances[k:]) * a.size * a.fmt.scale / a.face.upm + a.fmt.spacing * rest,
                                         a.face, a.size, a.fmt, a.glyphs[k:], a.advances[k:], a.brk, a.extra, a.rise, a.chars[k:])
                             atoms[i:i + 1] = [head, tail]
                             n += 1
@@ -589,7 +592,7 @@ class Layout:
                         if count > 0:
                             face.used.setdefault(glyphs[0], ch)
                             ops.append(("T", x + entry[2] - count * step, 0.0, face, a.size, glyphs * count, (ch,) * count,
-                                        a.fmt.color, 0.0))
+                                        a.fmt.color, step - units * a.size / face.upm, 1.0))
                     if a.fmt.underline and entry[2] > 0:
                         ops.append(("L", x, -face.underline[0] * a.size, x + entry[2], -face.underline[0] * a.size,
                                     face.underline[1] * a.size, a.fmt.color))
@@ -599,12 +602,12 @@ class Layout:
                 width = entry[2]
                 fmt = a.fmt
                 if run is not None and run[1] is face and run[2] == a.size and run[3] == fmt.color and run[4] == a.rise \
-                        and run[5] == fmt.spacing and abs(run[8] - x) < 0.005:
+                        and run[5] == fmt.spacing and run[9] == fmt.scale and abs(run[8] - x) < 0.005:
                     run[6] += a.glyphs
                     run[7] += a.chars
                     run[8] = x + width
                 else:
-                    run = [x, face, a.size, fmt.color, a.rise, fmt.spacing, a.glyphs, a.chars, x + width]
+                    run = [x, face, a.size, fmt.color, a.rise, fmt.spacing, a.glyphs, a.chars, x + width, fmt.scale]
                     ops.append(run)
                 if fmt.underline or fmt.strike:
                     for on, (offset, thick) in ((fmt.underline, face.underline), (fmt.strike, face.strike)):
@@ -638,7 +641,7 @@ class Layout:
                     for g, ch in zip(op[6], op[7], strict=False):
                         if g not in face.used:
                             face.used[g] = ch
-                    final.append(("T", op[0], baseline - op[4], face, op[2], op[6], op[7], op[3], op[5]))
+                    final.append(("T", op[0], baseline - op[4], face, op[2], op[6], op[7], op[3], op[5], op[9]))
                 elif op[0] == "L":
                     final.append(("L", op[1], op[2] + baseline, op[3], op[4] + baseline, op[5], op[6]))
                 else:
@@ -657,6 +660,9 @@ class Layout:
         frags[0].before = 14.0 if pp.get("auto_before") else pp.get("sp_before", 0.0)
         frags[-1].after = 14.0 if pp.get("auto_after") else pp.get("sp_after", 0.0)
         frags[-1].keep_next = pp.get("keepNext", False)
+        if pp.get("no_line_numbers"):
+            for frag in frags:
+                frag.unnumbered = True
         if pp.get("pageBreakBefore"):
             frags[0].break_before = True
         self.decorate(para, frags, left, limit)
@@ -913,6 +919,28 @@ class Layout:
         face = self.face_for(fmt, "ascii")
         return (face.ascent + face.descent + face.gap) * fmt.size
 
+    def number_lines(self, page: dict, ops: list, x: float) -> None:
+        """Line numbers in the margin (17.6.8): the lines of body paragraphs, not of tables."""
+        section = page["section"]
+        step, distance, restart = section.line_numbers
+        if restart == "newPage":
+            self.line_number = 0
+        rp = self.doc.blocks[0].mark_rp if self.doc.blocks and isinstance(self.doc.blocks[0], Paragraph) else {}
+        fmt = self.format(self.doc.line_number_rp or rp)
+        face = self.face_for(fmt, "ascii")
+        for frag, y, _fresh, _extra in page["placed"]:
+            if not isinstance(frag, LineFrag) or frag.unnumbered:
+                continue
+            self.line_number += 1
+            if self.line_number % step:
+                continue
+            text = str(self.line_number)
+            units, glyphs, _advances, chars = face.measure(text)
+            for g, ch in zip(glyphs, chars, strict=True):
+                face.used.setdefault(g, ch)
+            width = units * fmt.size / face.upm
+            ops.append(("T", x - distance - width, y + frag.baseline, face, fmt.size, glyphs, chars, fmt.color, 0.0, 1.0))
+
     def finish(self, page: dict) -> dict:
         """The drawing operations of a page: body, footnotes, header and footer."""
         section = page["section"]
@@ -935,6 +963,8 @@ class Layout:
                     y += frag.before
                     frag.emit(ops, x, y)
                     y += frag.height + frag.after
+        if section.line_numbers:
+            self.number_lines(page, ops, x)
         self.page_number = page["number"]
         for which in ("header", "footer"):
             blocks = self.margin_blocks(section, which, page["first"], page["number"])
