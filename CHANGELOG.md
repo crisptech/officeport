@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- CSV and TSV files say how many sheets were left out when only the first one was written. Contributed by [@ame-ml-ai](https://github.com/ame-ml-ai) in [#6](https://github.com/crisptech/officeport/pull/6).
+
 ## 2026-12-26: officeport 0.1.0, the first release: Office documents, workbooks and slides read, laid out and written
 
 officeport lays out office files as PDF pages with real text, on typeport and bookport's PDF writer, without

@@ -74,6 +74,8 @@ def write(wb: Workbook, path: str | Path, fmt: str | None = None) -> None:
         wb.lost[RICH] = max(wb.lost[RICH], rich)
     if kind in ("csv", "tsv"):
         from .kept import held
+        if len(wb.sheets) > 1:
+            wb.lost["Sheets left out"] = max(wb.lost["Sheets left out"], len(wb.sheets) - 1)
         for line, count in held(wb).items():
             wb.lost[line] = max(wb.lost[line], count)
     if kind == "xlsx":
