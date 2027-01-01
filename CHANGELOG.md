@@ -1,30 +1,43 @@
 # Changelog
 
-## Unreleased
+## 2026-12-26: officeport 0.1.0, the first release: Office documents, workbooks and slides read, laid out and written
 
-- New library: officeport reads Word documents (.docx), lays them out as pages and writes PDF with real text, on typeport and bookport's PDF writer, without LibreOffice.
-- Reads paragraphs, runs, styles with inheritance, theme fonts, lists, sections, headers and footers, footnotes, tables, fields and inline pictures.
-- Lays out page size and margins, paragraph and line spacing, indents, alignment and justification, tabs with leaders, page and section breaks, widow and orphan control, keep with next, keep lines, lists, tables, footnotes and line numbers.
-- `python -m officeport in.docx out.pdf`; `officeport.convert` returns a report that names the fonts that are missing and everything the document needs that is not done yet.
-- A scorer that measures any engine's PDF against the PDF Microsoft Word exported: page count, line agreement, page-break agreement, line positions, page picture similarity; with controls that must fail.
-- Measured on 26 documents (439 pages): Word's lines found on the same page 54.0 % (LibreOffice 61.6 %), Word's page count in 18 documents (LibreOffice 21), median time per document 0.33 s (LibreOffice 1.35 s), installed size 0.4 MB with typeport (LibreOffice 723 MB).
-- Damaged documents give an error, never a crash: 2150 mutated documents in the tests, 0 crashes, 0 hangs.
-- Paragraph borders take the room Word gives them (their space and width above and below), paragraphs with the same borders share one frame, and paragraph shading and side borders are drawn.
-- A paragraph with "page break before" starts at the top of the page without its space before; the first paragraph of a section keeps it, less the space after of the paragraph before.
-- A tab no longer makes a line taller when its font is larger than the text's (tables of contents keep Word's line distance).
-- A list level override that says nothing starts that level at 0, as Word shows it ("1.0").
-- List numbers and bullets in another font raise their line as in Word (by what the font needs above the baseline, not below), and fonts mixed in one line each bring leading and ascent together.
-- Table rows are taller by the width of the line above them, and a row that continues on the next page is closed and opened again with its lines.
-- A style that brings its own list level takes that level's indents instead of the indent it inherits.
-- An empty paragraph that only carries a page or section break stays at the foot of a full page instead of taking a blank page of its own.
-- After a manual page break the next paragraph starts without its space before, as Word 2013 and later place it.
-- On a page with footnotes the last line of a paragraph moves to the next page when the paragraph's space after does not fit above the footnotes.
-- Justified lines take one more word when it fits with every space a quarter narrower, as Word 2013 and later break them; the spaces are then drawn narrower.
-- Text with a character scale or character spacing is measured at the font size Word uses for it (a whole number of 1/600 inch to the em: 9.96 points for 10).
-- Bullets and signs from the Symbol and Wingdings fonts are real characters in the PDF's text ("−", "•", "◼"), so they can be found and copied.
-- Floating pictures, text boxes with their text and straight line shapes are placed where their anchors say (page, margin, column, paragraph or line; offset or alignment), in front of or behind the text. Text keeps clear of wide objects that ask for it.
-- Text frames aligned to the bottom stand at the foot of the text area, out of the flow.
-- Table header rows come again at the top of every page the table continues on.
-- A missing East Asian font is replaced by an installed East Asian font (a sans serif for SimHei or STXihei, a serif otherwise), no longer by Courier New.
-- `benchmarks/diff.py --first`: for each document the first line where a PDF departs from Word's, and the pages lost after it.
-- Measured again on the same 26 documents with the same scale (`benchmarks/results/m4-word-round2.json`): Word's lines found on the same page 78.4 % (was 54.0 %; LibreOffice 61.6 %), Word's page count in 22 documents (was 18; LibreOffice 21), page breaks 76.0 % (was 41.9 %; LibreOffice 56.4 %), picture similarity 0.534 (was 0.237; LibreOffice 0.419), closer to Word than LibreOffice in 16 documents, equal in 3, further in 7 (was 7, 3, 16); median time per document 0.35 s (LibreOffice 1.38 s).
+officeport lays out office files as PDF pages with real text, on typeport and bookport's PDF writer, without
+LibreOffice.
+
+- Lays out Word (`.docx`, `.docm`, `.dotx`), OpenDocument text and RTF with fixed pages, following what Word's PDFs
+  show: styles, lists, sections, headers, footnotes, tables, columns, text beside floating objects.
+- Reads Word 97-2003 (`.doc`, `.dot`), Hangul (`.hwp`, `.hwpx`) and WordPerfect 5.0 and later (`.wpd`, `.wp5`, `.w51`).
+- Right-to-left text, Arabic joining, Indian and Southeast Asian scripts, and Chinese and Japanese line breaking and
+  spacing.
+- Equations from Office's maths and MathML, set with Cambria Math.
+- Charts drawn from their cached values (column, bar, line, area, pie, doughnut, scatter, bubble, radar, stock), with
+  shapes, text boxes, WordArt, SVG and Windows metafile pictures in vector.
+- Draws PowerPoint presentations, including 97-2003 `.ppt`, one slide a page, with layouts, masters, themes, preset and
+  custom shapes, tables, charts and SmartArt's saved drawing.
+- Draws OpenDocument presentations and drawings, and Visio drawings (`.vsdx` and its macro, template and stencil kinds).
+- Reads workbooks from `.xlsx`, `.xlsm`, `.xltx`, `.xlsb`, Excel 97-2003 `.xls`, `.ods`, `.csv` and `.dbf`, and writes
+  `.xlsx`, `.ods` and `.csv`, with values, formulas, formats, page setup, comments, validation, filters and protection.
+- Prints workbooks as Excel does: print areas, page breaks, scale and fit to pages, headers and footers, conditional
+  formatting, charts and pictures.
+- Writes text documents as `.docx`, `.odt`, `.rtf`, plain text and HTML, keeping headings, lists that count, tables,
+  links, pictures and drawings.
+- Writes presentations and drawings as `.odp` or `.pptx`.
+- Rewrites macro-enabled and template files as `.docx`, `.pptx` and `.xlsx`, every part kept byte for byte, the macro
+  project left out.
+- Each conversion returns a report naming missing fonts and what was not drawn or not written.
+- Damaged files raise `OfficeportError`. Runs of damaged documents, decks and workbooks ended with 0 crashes and
+  0 hangs.
+- A command line: `officeport in.docx out.pdf --report`. The output's name says what is written: a PDF, or any of the
+  kinds above.
+- Never writes over the file it reads.
+- A scorer that measures a PDF against the one the original application made, with controls that must fail.
+- Held-out Word documents (30): 87.8 % of Word's text lines on the same line and page (LibreOffice 74.7 %), in 0.44 s
+  and 49 MB a document (LibreOffice 1.65 s, 341 MB).
+- Held-out OpenDocument and RTF copies of them: 85.0 % and 63.0 % of lines (LibreOffice 25.2: 74.7 % and 33.3 %).
+- Held-out `.doc` files saved by Word (17): 78.9 % of lines; LibreOffice is closer, with 80.7 %.
+- Held-out PowerPoint decks (30): 90.8 % of lines (LibreOffice 74.8 %); as `.odp` (28): 87.6 % (LibreOffice 84.9 %).
+- Held-out Hangul files (23): 33.6 % of lines; LibreOffice opened none.
+- Held-out Visio previews (38): picture similarity 0.262; LibreOffice Draw is closer, with 0.323.
+- Workbooks Excel saved (5): Excel's page count on all, 94.8 % of cell text on the same page, as LibreOffice.
+- Python 3.10 or later, MIT license; preset shape definitions from ECMA-376 under Ecma's license.

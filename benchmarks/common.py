@@ -14,21 +14,29 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-WORK = ROOT / "work" / "m4"
-DEFAULT_CORPUS = ROOT.parent / "ConvertAll" / "work" / "office-corpus" / "word"
+# OFFICEPORT_BENCH_WORK puts outputs elsewhere (a held-out set scored apart from the first one);
+# OFFICEPORT_LO_PROFILE names LibreOffice's profile (one that has started once, set light).
+WORK = Path(os.environ.get("OFFICEPORT_BENCH_WORK") or ROOT / "work" / "m4")
+# the documents with Word's PDFs are not in the repository: a folder named by OFFICEPORT_CORPUS, else one beside this checkout
+DEFAULT_CORPUS = Path(os.environ.get("OFFICEPORT_CORPUS") or next(ROOT.parent.glob("*/work/office-corpus/word"), ROOT / "corpus"))
+# OFFICEPORT_BENCH_DOC names the source file in each pair's folder (doc.odt, doc.rtf: the same documents in other kinds)
+SOURCE = os.environ.get("OFFICEPORT_BENCH_DOC") or "doc.docx"
 
 
 def pairs(corpus: Path) -> list[dict]:
-    """The corpus pairs in order: name, short name, docx, ref, pages, tags, doubts."""
+    """The corpus pairs in order: name, short name, docx, ref, pages, tags, doubts. Entries marked "dropped" in the
+    manifest (a reference PDF found unfit, with the reason) are left out."""
     manifest = json.loads((corpus / "manifest.json").read_text(encoding="utf-8"))
     out = []
     for item in manifest:
+        if item.get("dropped"):
+            continue
         name = item["folder"].split("/")[-1]
         folder = corpus / name
         out.append({
             "name": name,
             "short": name[:3] + " " + name[4:24],
-            "docx": folder / "doc.docx",
+            "docx": folder / SOURCE,
             "ref": folder / "ref.pdf",
             "pages": item["pdf_pages"],
             "tags": item["tags"],
@@ -63,7 +71,7 @@ def libreoffice_to_pdf(docx: Path, out_pdf: Path, timeout: float = 600) -> float
     exe = soffice()
     if exe is None:
         raise RuntimeError("LibreOffice was not found")
-    profile = WORK / "lo-profile"
+    profile = Path(os.environ.get("OFFICEPORT_LO_PROFILE") or WORK / "lo-profile")
     profile.mkdir(parents=True, exist_ok=True)
     outdir = out_pdf.parent / "_lo"
     outdir.mkdir(parents=True, exist_ok=True)

@@ -14,9 +14,13 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from xml.etree import ElementTree
 
+from . import chart as charts
+from . import counting, shapes, textframes
 from .errors import OfficeportError
-from .model import Cell, Document, Floating, Inline, Paragraph, Picture, Row, Section, Table
+from .model import Cell, Document, Floating, Inline, Paragraph, Picture, Row, Section, Table, field_link, held, in_line
+from .numbering import FORMATS, IN_WORDS, Counted, Level, NoteNumbers, field_format, format_number
 from .package import Package
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -26,14 +30,20 @@ A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
 V = "{urn:schemas-microsoft-com:vml}"
 WPS = "{http://schemas.microsoft.com/office/word/2010/wordprocessingShape}"
+WPG = "{http://schemas.microsoft.com/office/word/2010/wordprocessingGroup}"
+WPC = "{http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas}"
+PIC = "{http://schemas.openxmlformats.org/drawingml/2006/picture}"
 M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 W14 = "{http://schemas.microsoft.com/office/word/2010/wordml}"
 STRICT_W = "{http://purl.oclc.org/ooxml/wordprocessingml/main}"
+CHART = "{http://schemas.openxmlformats.org/drawingml/2006/chart}"
+MAX_CHARTS = 500
 NW = len(W)
 
 _FALSE = ("0", "false", "off")
 _TOGGLES = ("b", "i", "caps", "smallCaps", "strike", "dstrike", "vanish", "rtl", "cs", "bCs", "iCs", "webHidden")
-_PARA_FLAGS = ("keepNext", "keepLines", "pageBreakBefore", "widowControl", "contextualSpacing", "bidi", "snapToGrid")
+_PARA_FLAGS = ("keepNext", "keepLines", "pageBreakBefore", "widowControl", "contextualSpacing", "bidi", "snapToGrid",
+               "autoSpaceDE", "autoSpaceDN", "overflowPunct")
 _EDGES = ("top", "left", "bottom", "right", "insideH", "insideV", "start", "end", "between")
 MAX_BLOCKS = 400_000
 MAX_TABLE_DEPTH = 12
@@ -51,6 +61,16 @@ def _int(value: str | None, default: int = 0) -> int:
         return int(value)
     except (TypeError, ValueError):
         return default
+
+
+def _note_rule(el, rule: tuple) -> tuple:
+    """How notes are numbered (w:footnotePr, w:endnotePr; 17.11.17 to 17.11.20) where it says so, else as `rule`."""
+    said = {}
+    for name in ("numFmt", "numStart", "numRestart"):
+        child = el.find(W + name) if el is not None else None
+        said[name] = child.get(W + "val") if child is not None else None
+    restart = said["numRestart"] if said["numRestart"] in ("continuous", "eachSect", "eachPage") else rule[2]
+    return said["numFmt"] or rule[0], min(max(_int(said["numStart"], rule[1]), 0), 100000), restart
 
 
 def _on(el) -> bool:
@@ -81,8 +101,94 @@ def _borders(el) -> dict:
 
 
 def _fill(el) -> str | None:
-    fill = el.get(W + "fill")
-    return None if fill in (None, "auto") or len(fill) != 6 else fill
+    """A shading's colour (17.4.33 shd): its fill, with a pattern's colour mixed in for the part it covers."""
+    fill, over = (None if v in (None, "auto") or len(v) != 6 else v for v in (el.get(W + "fill"), el.get(W + "color")))
+    kind = el.get(W + "val") or ""
+    part = 100 if kind == "solid" else _int(kind[3:], 0) if kind.startswith("pct") else 0
+    if 0 < part <= 100:
+        try:
+            pair = [int((over or "000000")[k:k + 2], 16) * part + int((fill or "FFFFFF")[k:k + 2], 16) * (100 - part) for k in (0, 2, 4)]
+        except ValueError:
+            return fill
+        return "".join(f"{(v + 50) // 100:02X}" for v in pair)
+    return fill
+
+
+def _members(parent, tag: str, depth: int = 0):
+    """The rows of a table or the cells of a row, those in content controls and the like too."""
+    for el in parent:
+        if el.tag == tag:
+            yield el
+        elif depth < 32 and el.tag in (W + "sdt", W + "sdtContent", W + "customXml", W + "ins", W + "moveTo"):
+            yield from _members(el, tag, depth + 1)
+
+
+# The parts of a table a table style can format apart (17.18.89), each over the ones before it
+_PARTS = ("wholeTable", "band1Vert", "band2Vert", "band1Horz", "band2Horz", "firstCol", "lastCol", "firstRow", "lastRow",
+          "nwCell", "neCell", "swCell", "seCell")
+_LOOK = {"firstRow": 0x20, "lastRow": 0x40, "firstColumn": 0x80, "lastColumn": 0x100, "noHBand": 0x200, "noVBand": 0x400}
+
+
+def _over(base: dict, more: dict) -> dict:
+    """Cell properties with others put over them, a border at a time."""
+    out = {**base, **more}
+    for key in ("borders", "margins"):
+        if key in base and key in more:
+            out[key] = {**base[key], **more[key]}
+    return out
+
+
+class _Look:
+    """Which parts of its style a table shows (17.4.56 tblLook), and what they make of each of its cells."""
+
+    def __init__(self, reader, style_id: str, style: dict, own: dict, rows: int, columns: int):
+        self.reader, self.style_id, self.when = reader, style_id, style["when"]
+        self.on = own.get("look", frozenset(("firstRow", "firstColumn", "hband")))
+        self.lines = own.get("borders", {})  # the table's own, which its style's parts don't change
+        self.rows, self.columns = rows, columns
+        self.high, self.wide = (max(int(style.get(k, 1)), 1) for k in ("row_band", "column_band"))
+
+    def band(self, at: int, count: int, size: int, first: bool, last: bool) -> tuple[int, int, int] | None:
+        """(1 or 2, where the band begins, where it ends) for a row or column; None for one with a look of its own."""
+        begin, end = int(first), count - int(last)
+        if not begin <= at < end:
+            return None
+        k = (at - begin) // size
+        return k % 2 + 1, begin + k * size, min(begin + (k + 1) * size, end)
+
+    def parts(self, r: int, c: int, c1: int) -> list:
+        """The parts the cell of row r in columns c to c1 is in: (name, first row, row after, first column, column after)."""
+        on, rows, columns = self.on, self.rows, self.columns
+        top, foot = "firstRow" in on and r == 0, "lastRow" in on and r == rows - 1 and r > 0
+        left, right = "firstColumn" in on and c == 0, "lastColumn" in on and c1 >= columns and c > 0
+        out = [("wholeTable", 0, rows, 0, columns)]
+        if "vband" in on and (b := self.band(c, columns, self.wide, "firstColumn" in on, "lastColumn" in on)) is not None:
+            out.append((f"band{b[0]}Vert", 0, rows, b[1], max(b[2], c1)))
+        if "hband" in on and (b := self.band(r, rows, self.high, "firstRow" in on, "lastRow" in on)) is not None:
+            out.append((f"band{b[0]}Horz", b[1], b[2], 0, columns))
+        out += [(name, 0, rows, c, c1) for name, yes in (("firstCol", left), ("lastCol", right)) if yes]
+        out += [(name, r, r + 1, 0, columns) for name, yes in (("firstRow", top), ("lastRow", foot)) if yes]
+        out += [(name, r, r + 1, c, c1) for name, yes in (("nwCell", top and left), ("neCell", top and right),
+                                                          ("swCell", foot and left), ("seCell", foot and right)) if yes]
+        return [part for part in out if part[0] in self.when]
+
+    def cell(self, r: int, c: int, c1: int) -> tuple[dict, dict | None]:
+        """The cell's own look from the style, and the paragraph and run properties its text starts from."""
+        look: dict = {}
+        parts = self.parts(r, c, c1)
+        for name, r0, r1, c0, c2 in parts:
+            props = dict(self.when[name]["cell"])
+            lines = props.pop("borders", {})  # they are the part's: its outer edges, and what is inside it
+            mine = {edge: lines[name_] for edge, name_ in (
+                ("top", "top" if r == r0 else "insideH"), ("bottom", "bottom" if r + 1 >= r1 else "insideH"),
+                ("left", "left" if c <= c0 else "insideV"), ("right", "right" if c1 >= c2 else "insideV")) if name_ in lines}
+            look = _over(look, {**props, "borders": mine})
+        if self.lines and look:
+            for edge, outer, inside in (("top", r == 0, "insideH"), ("bottom", r == self.rows - 1, "insideH"),
+                                        ("left", c == 0, "insideV"), ("right", c1 >= self.columns, "insideV")):
+                if (edge if outer else inside) in self.lines:
+                    look["borders"].pop(edge, None)
+        return look, self.reader.table_text(self.style_id, tuple(p[0] for p in parts), self.when)
 
 
 def _margins(el) -> dict:
@@ -94,36 +200,13 @@ def _margins(el) -> dict:
     return out
 
 
-def format_number(n: int, fmt: str) -> str:
-    """A counter as text in a numbering format (17.18.59), for the formats Latin documents use."""
-    if fmt in ("lowerLetter", "upperLetter"):
-        if n < 1:
-            return ""
-        s = chr(ord("a") + (n - 1) % 26) * ((n - 1) // 26 + 1)
-        return s if fmt == "lowerLetter" else s.upper()
-    if fmt in ("lowerRoman", "upperRoman"):
-        if not 0 < n < 4000:
-            return str(n)
-        out = ""
-        for value, digits in ((1000, "m"), (900, "cm"), (500, "d"), (400, "cd"), (100, "c"), (90, "xc"), (50, "l"),
-                              (40, "xl"), (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i")):
-            while n >= value:
-                out += digits
-                n -= value
-        return out if fmt == "lowerRoman" else out.upper()
-    if fmt == "decimalZero":
-        return f"{n:02d}"
-    if fmt == "none":
-        return ""
-    return str(n)
-
-
 class Reader:
     def __init__(self, path: str | Path):
         self.pkg = Package(path)
         self.doc = Document()
         self.theme: dict[str, str] = {}
         self.theme_lang = ""
+        self.equations_stand = ""  # where equations on lines of their own stand, unless they say
         self.styles: dict[str, dict] = {}
         self.default_para = None
         self.defaults_pp: dict = {}
@@ -131,18 +214,40 @@ class Reader:
         self.nums: dict[str, dict] = {}
         self.abstracts: dict[str, dict] = {}
         self.counters: dict[str, list] = {}
+        self.counted: Counted | None = None  # how the last label was counted
+        self.known_levels: dict = {}  # list -> its levels, for that
         self.started: set = set()
         self.fields: list[dict] = []
         self.rels: dict[str, tuple[str, str]] = {}
+        self.ext: dict[str, str] = {}  # hyperlink relationship id -> address, for the part being read
+        self.elem_link: str | None = None  # the address of the w:hyperlink the reading is inside
+        self.anchors: list | None = None  # where the bookmarks of the paragraph being read go
+        self.early_anchors: list = []  # bookmarks that start between paragraphs: the next one's
         self._chains: dict = {}
+        self.default_language = self.label_language = "en"  # until the styles name another
         self._para_cache: dict = {}
         self._run_cache: dict = {}
-        self.footnote_number = 0
+        self.note_numbers = NoteNumbers()
         self.footnote_label = ""
         self.footnote_labels: dict[str, str] = {}
+        # how the notes are numbered (format, first number, where the count begins again), and in each section of the body
+        # when it says otherwise; Word's default for endnotes is lower-case Roman (17.11.11)
+        self.note_rules = {"footnotePr": ("decimal", 1, "continuous"), "endnotePr": ("lowerRoman", 1, "continuous")}
+        self.section_rules: list = []
+        self.section_at = 0
+        self.endnote_labels: dict[str, str] = {}
+        self.endnote_order: list[str] = []
         self.default_table = None
         self.blocks_read = 0
+        self.float_tables = False
         self.box_depth = 0
+        self.charts_read = 0
+        self.theme_root = None
+        self.color_map: dict[str, str] = {}  # w:clrSchemeMapping: a colour's name in a drawing -> the theme's
+        self.looks: dict = {}
+        self.group_objects = 0
+        self.drawings = None  # vml.Drawings, once there is one
+        self.boxes_read: set = set()
 
     # --- the parts ---------------------------------------------------------------------------------
 
@@ -163,6 +268,7 @@ class Reader:
                 raise OfficeportError("Not a Word document (no body)")
             folder = main.rsplit("/", 1)[0] if "/" in main else ""
             self.rels = pkg.rels(main)
+            self.ext = pkg.hyperlinks(main)
             by_kind = {kind.rsplit("/", 1)[-1]: target for kind, target in self.rels.values()}
             self.folder = folder
             if "settings" in by_kind and pkg.has(by_kind["settings"]):
@@ -176,11 +282,16 @@ class Reader:
             if "numbering" in by_kind and pkg.has(by_kind["numbering"]):
                 self.read_numbering(pkg.xml(by_kind["numbering"]))
             self.footnote_part = by_kind.get("footnotes")
+            self.endnote_part = by_kind.get("endnotes")
             for sid, style in self.styles.items():
                 if style["type"] == "character" and sid.lower().replace(" ", "") == "linenumber":
                     self.doc.line_number_rp = {**self.defaults_rp, **self.chain(self.default_para)[1], **self.chain(sid)[1]}
             previous = None
+            self.section_rules = [{kind: _note_rule(sect.find(W + kind), rule) for kind, rule in self.note_rules.items()}
+                                  for sect in body.iter(W + "sectPr")]
+            self.float_tables = True  # in the body only, not in headers, footers or notes
             self.doc.blocks = self.blocks(body, None, 0)
+            self.float_tables = False
             # Sections: headers and footers are read once the body is, each with its own relationships.
             sections = [b.section for b in self.doc.blocks if isinstance(b, Paragraph) and b.section is not None]
             final = body.find(W + "sectPr")
@@ -191,6 +302,9 @@ class Reader:
                 previous = section
             if self.footnote_part and pkg.has(self.footnote_part):
                 self.read_footnotes(self.footnote_part)
+            if self.endnote_order and self.endnote_part and pkg.has(self.endnote_part):
+                self.read_endnotes(self.endnote_part)
+            textframes.gather_all(self.doc)
             return self.doc
         except (KeyError, IndexError, AttributeError, TypeError, ValueError, RecursionError, MemoryError, OverflowError) as e:
             if os.environ.get("OFFICEPORT_DEBUG"):
@@ -204,14 +318,26 @@ class Reader:
         if tab is not None:
             self.doc.default_tab = max(_twips(tab.get(W + "val"), 36.0), 1.0)
         self.doc.even_and_odd = root.find(W + "evenAndOddHeaders") is not None and _on(root.find(W + "evenAndOddHeaders"))
+        side = root.find(f"{M}mathPr/{M}defJc")
+        self.equations_stand = side.get(M + "val", "") if side is not None else ""
         lang = root.find(W + "themeFontLang")
         if lang is not None:
             self.theme_lang = lang.get(W + "eastAsia") or ""
         self.doc.compat = 12
+        self.doc.tight_header = any(_on(el) for el in root.iter(W + "suppressTopSpacing"))
         for setting in root.iter(W + "compatSetting"):
             if setting.get(W + "name") == "compatibilityMode":
                 self.doc.compat = _int(setting.get(W + "val"), 15)
+        adjusted = root.find(f"{W}compat/{W}adjustLineHeightInTable")
+        self.doc.grid_in_tables = adjusted is not None and _on(adjusted)
         self.doc.add_spacing = root.find(f"{W}compat/{W}doNotUseHTMLParagraphAutoSpacing") is not None
+        mapping = root.find(W + "clrSchemeMapping")
+        for name, value in (mapping.attrib.items() if mapping is not None else ()):
+            name = name.removeprefix(W)
+            to = {"dark1": "dk1", "light1": "lt1", "dark2": "dk2", "light2": "lt2", "hyperlink": "hlink",
+                  "followedHyperlink": "folHlink"}.get(value, value)
+            self.color_map[{"t1": "tx1", "t2": "tx2", "hyperlink": "hlink", "followedHyperlink": "folHlink"}.get(name, name)] = to
+        self.note_rules = {kind: _note_rule(root.find(W + kind), self.note_rules[kind]) for kind in self.note_rules}
         if root.find(W + "autoHyphenation") is not None and _on(root.find(W + "autoHyphenation")):
             self.doc.unsupported["automatic hyphenation"] += 1
 
@@ -223,6 +349,7 @@ class Reader:
                 "family": family.get(W + "val") if family is not None else ""}
 
     def read_theme(self, root) -> None:
+        self.theme_root = root
         script = {"zh-CN": "Hans", "zh-TW": "Hant", "ja-JP": "Jpan", "ko-KR": "Hang"}.get(self.theme_lang, "")
         for which in ("major", "minor"):
             font = root.find(f".//{A}{which}Font")
@@ -302,7 +429,9 @@ class Reader:
             if name == "pStyle":
                 d["pStyle"] = child.get(W + "val")
             elif name == "jc":
-                d["jc"] = {"start": "left", "end": "right", "distribute": "both"}.get(child.get(W + "val"), child.get(W + "val"))
+                # the kashida kinds justify Arabic text by drawing out its letters too; here the spaces do it alone
+                d["jc"] = {"start": "left", "end": "right", "distribute": "both", "lowKashida": "both", "mediumKashida": "both",
+                           "highKashida": "both"}.get(child.get(W + "val"), child.get(W + "val"))
             elif name == "ind":
                 for attr, key in (("left", "ind_left"), ("start", "ind_left"), ("right", "ind_right"), ("end", "ind_right")):
                     if child.get(W + attr) is not None:
@@ -361,29 +490,83 @@ class Reader:
             rp = defaults.find(f"{W}rPrDefault/{W}rPr")
             pp = defaults.find(f"{W}pPrDefault/{W}pPr")
             self.defaults_rp = self.rpr(rp)
+            if rp is not None and rp.find(W + "lang") is not None:
+                self.default_language = rp.find(W + "lang").get(W + "val") or "en"
             self.defaults_pp = self.ppr(pp)
         for style in root.iter(W + "style"):
             sid = style.get(W + "styleId")
             if sid is None:
                 continue
             based = style.find(W + "basedOn")
+            name = style.find(W + "name")
+            if name is not None and name.get(W + "val"):
+                self.doc.style_names[sid] = name.get(W + "val")
             entry = {
                 "type": style.get(W + "type") or "paragraph",
                 "based": based.get(W + "val") if based is not None else None,
                 "pp": self.ppr(style.find(W + "pPr")),
                 "rp": self.rpr(style.find(W + "rPr")),
+                "lang": lang.get(W + "val") if (lang := style.find(f"{W}rPr/{W}lang")) is not None else None,
             }
             if entry["type"] == "table":
                 tbl = style.find(W + "tblPr")
                 entry["tbl"] = self.tblpr(tbl) if tbl is not None else {}
-                if style.find(W + "tblStylePr") is not None:
-                    entry["conditional"] = True
+                entry["when"] = {"wholeTable": self.part_look(style, False)} if style.find(W + "tcPr") is not None else {}
+                for part in style.findall(W + "tblStylePr")[:32]:
+                    name = part.get(W + "type")
+                    if name in _PARTS:
+                        entry["when"][name] = self.merge_look(entry["when"].get(name), self.part_look(part, True))
             self.styles[sid] = entry
             if style.get(W + "default") in ("1", "true", "on"):
                 if entry["type"] == "paragraph":
                     self.default_para = sid
                 elif entry["type"] == "table":
                     self.default_table = sid
+
+    def part_look(self, el, text: bool) -> dict:
+        """What a table style says of its cells, or of one part of them."""
+        cell: dict = {}
+        for child in el.find(W + "tcPr") if el.find(W + "tcPr") is not None else ():
+            name = child.tag[NW:] if child.tag.startswith(W) else ""
+            if name == "tcBorders":
+                cell["borders"] = _borders(child)
+            elif name == "shd":
+                cell["fill"] = _fill(child)
+            elif name == "vAlign":
+                cell["valign"] = child.get(W + "val") or "top"
+            elif name == "tcMar":
+                cell["margins"] = _margins(child)
+        lines = el.find(f"{W}tblPr/{W}tblBorders") if text else None
+        if lines is not None:
+            cell["borders"] = {**_borders(lines), **cell.get("borders", {})}
+        return {"cell": cell, "pp": self.ppr(el.find(W + "pPr")) if text else {}, "rp": self.rpr(el.find(W + "rPr")) if text else {}}
+
+    def merge_look(self, base: dict | None, over: dict) -> dict:
+        if base is None:
+            return over
+        return {"cell": _over(base["cell"], over["cell"]), "pp": self.merge_pp(base["pp"], over["pp"]), "rp": {**base["rp"], **over["rp"]}}
+
+    def table_text(self, style_id: str, parts: tuple, when: dict) -> dict | None:
+        """The paragraph and run properties a cell's text starts from: the table style's, those of the parts it is in over them.
+        The same dictionary each time, as other caches go by it."""
+        key = ("tbl", style_id, *parts)
+        if key not in self._chains:
+            pp, rp = self.chain(style_id)
+            for name in parts:
+                pp, rp = self.merge_pp(pp, when[name]["pp"]), {**rp, **when[name]["rp"]}
+            self._chains[key] = {"pp": pp, "rp": rp} if pp or rp else None
+        return self._chains[key]
+
+    def language(self, sid: str | None) -> str:
+        """The language a paragraph style is written in."""
+        for _ in range(64):
+            style = self.styles.get(sid)
+            if style is None:
+                break
+            if style["lang"]:
+                return style["lang"]
+            sid = style["based"]
+        return self.default_language
 
     def chain(self, sid: str | None) -> tuple[dict, dict]:
         """The paragraph and run properties of a style with everything it is based on, without the
@@ -427,8 +610,8 @@ class Reader:
         for name in reversed(seen):
             for key, value in self.styles[name].get("tbl", {}).items():
                 out[key] = {**out.get(key, {}), **value} if isinstance(value, dict) else value
-            if self.styles[name].get("conditional"):
-                out["conditional"] = True
+            for part, look in self.styles[name].get("when", {}).items():
+                out.setdefault("when", {})[part] = self.merge_look(out.get("when", {}).get(part), look)
         return out
 
     def run_props(self, base: dict, direct: dict) -> dict:
@@ -513,17 +696,31 @@ class Reader:
             counters[ilvl] = lvl["start"]
         else:
             counters[ilvl] += 1
+        for k in range(ilvl):  # a level above that no paragraph has used has begun with this one (Word and LibreOffice)
+            if counters[k] is None and k in levels:
+                counters[k] = num["starts"].get(k, levels[k]["start"])
         text = lvl["text"]
         if lvl["fmt"] == "bullet":
+            self.counted = None
             return lvl, text
+        known = self.known_levels.get(num_id)
+        if known is None:
+            known = self.known_levels[num_id] = {
+                k: Level(v["fmt"], v["text"], num["starts"].get(k, v["start"]), v["legal"]) for k, v in levels.items()}
+        self.counted = Counted(abstract_id, ilvl, known, tuple(counters))
         for k in range(9):
             mark = f"%{k + 1}"
             if mark in text:
                 other = levels.get(k, lvl)
                 value = counters[k] if counters[k] is not None else other["start"]
                 fmt = "decimal" if lvl["legal"] and k != ilvl else other["fmt"]
-                if fmt not in ("decimal", "lowerLetter", "upperLetter", "lowerRoman", "upperRoman", "decimalZero", "none"):
+                if fmt in IN_WORDS:
+                    known = self.label_language.lower().startswith("en")
+                else:
+                    known = fmt in FORMATS or fmt in counting.FORMATS
+                if not known:
                     self.doc.unsupported[f"numbering format {fmt}"] += 1
+                    fmt = "decimal"
                 text = text.replace(mark, format_number(value, fmt))
         return lvl, text
 
@@ -531,6 +728,7 @@ class Reader:
 
     def section(self, el) -> Section:
         s = Section()
+        s.note_format, s.note_start, s.note_restart = self.note_rules["footnotePr"]
         refs = {}
         for child in el:
             name = child.tag[NW:] if child.tag.startswith(W) else ""
@@ -548,8 +746,12 @@ class Reader:
             elif name == "cols":
                 s.columns = max(1, min(_int(child.get(W + "num"), 1), 12))
                 s.column_space = _twips(child.get(W + "space"), 36.0)
-                if s.columns == 1 and len(child.findall(W + "col")) > 1:
-                    s.columns = len(child.findall(W + "col"))
+                own = child.findall(W + "col")
+                if s.columns == 1 and len(own) > 1:
+                    s.columns = len(own)
+                if child.get(W + "equalWidth") in ("0", "false", "off") and len(own) == s.columns > 1:
+                    # 17.6.3: columns of their own widths, each with the space after it
+                    s.column_widths = tuple((_twips(c.get(W + "w")), _twips(c.get(W + "space"), 0.0)) for c in own)
             elif name == "type":
                 s.kind = child.get(W + "val") or "nextPage"
             elif name == "titlePg":
@@ -557,6 +759,9 @@ class Reader:
             elif name == "pgNumType":
                 if child.get(W + "start") is not None:
                     s.page_start = _int(child.get(W + "start"), 1)
+                s.page_format = child.get(W + "fmt") or "decimal"
+            elif name == "footnotePr":
+                s.note_format, s.note_start, s.note_restart = _note_rule(child, self.note_rules[name])
             elif name == "docGrid":
                 if child.get(W + "type") in ("lines", "linesAndChars", "snapToChars"):
                     s.grid_pitch = _twips(child.get(W + "linePitch"))
@@ -567,10 +772,6 @@ class Reader:
                                   child.get(W + "restart") or "newPage")
             elif name in ("pgBorders", "textDirection", "vAlign"):
                 self.doc.unsupported["section: " + name] += 1
-        if s.columns > 1:
-            self.doc.unsupported["text columns"] += 1
-        if s.grid_pitch:
-            self.doc.unsupported["lines snapped to the document grid"] += 1
         if s.left + s.right + s.gutter > s.page_width - 36 or abs(s.top) + abs(s.bottom) > s.page_height - 36:
             s.left = s.right = s.top = s.bottom = 72.0
             s.gutter = 0.0
@@ -593,60 +794,76 @@ class Reader:
 
     def part_blocks(self, part: str) -> list:
         """The blocks of a header or footer part, read with that part's relationships."""
-        saved, saved_fields = self.rels, self.fields
-        self.rels, self.fields = self.pkg.rels(part), []
+        saved, saved_fields, saved_ext = self.rels, self.fields, self.ext
+        self.rels, self.fields, self.ext = self.pkg.rels(part), [], self.pkg.hyperlinks(part)
         try:
             return self.blocks(self.pkg.xml(part), None, 0)
         finally:
-            self.rels, self.fields = saved, saved_fields
+            self.rels, self.fields, self.ext = saved, saved_fields, saved_ext
+
+    def read_endnotes(self, part: str) -> None:
+        """The endnotes, in the order the text refers to them; each note's own mark (w:endnoteRef) shows its
+        number."""
+        saved, saved_fields, saved_ext = self.rels, self.fields, self.ext
+        self.rels, self.fields, self.ext = self.pkg.rels(part), [], self.pkg.hyperlinks(part)
+        try:
+            notes = {}
+            for note in self.pkg.xml(part).iter(W + "endnote"):
+                if note.get(W + "type") in ("separator", "continuationSeparator", "continuationNotice"):
+                    continue
+                notes[note.get(W + "id")] = note
+            for nid in self.endnote_order:
+                if nid in notes:
+                    self.footnote_label = self.endnote_labels.get(nid, "")
+                    self.doc.endnotes.append(self.blocks(notes[nid], None, 0))
+                    self.doc.endnote_ids.append(nid)
+        finally:
+            self.rels, self.fields, self.ext = saved, saved_fields, saved_ext
 
     def read_footnotes(self, part: str) -> None:
-        saved, saved_fields = self.rels, self.fields
-        self.rels, self.fields = self.pkg.rels(part), []
+        saved, saved_fields, saved_ext = self.rels, self.fields, self.ext
+        self.rels, self.fields, self.ext = self.pkg.rels(part), [], self.pkg.hyperlinks(part)
         try:
             for note in self.pkg.xml(part).iter(W + "footnote"):
                 if note.get(W + "type") in ("separator", "continuationSeparator", "continuationNotice"):
+                    if note.get(W + "type") == "separator":
+                        ruled = [k for k, el in enumerate(note) if el.find(".//" + W + "separator") is not None]
+                        self.doc.footnote_separator = (self.blocks(note, None, 0), ruled[0] if ruled else None)
                     continue
                 self.footnote_label = self.footnote_labels.get(note.get(W + "id"), "")
                 self.doc.footnotes[note.get(W + "id")] = self.blocks(note, None, 0)
         finally:
-            self.rels, self.fields = saved, saved_fields
+            self.rels, self.fields, self.ext = saved, saved_fields, saved_ext
 
     # --- blocks ------------------------------------------------------------------------------------
 
     def blocks(self, parent, table_style: dict | None, depth: int) -> list:
         out: list = []
-        framed = None  # (frame properties, Floating): a text frame waiting for the paragraph it is anchored to
+        tables: list = []  # floating tables waiting for the paragraph they are anchored to
         for el in parent:
             tag = el.tag
             if tag == W + "p":
                 para = self.paragraph(el, table_style)
-                frame = para.pp.get("frame")
-                if frame and frame.get("yAlign") == "bottom" and "y" not in frame:
-                    # A frame at the foot of the text area (17.3.1.11): out of the flow, anchored
-                    # to the paragraph after it; neighbours with the same frame share it.
-                    if framed is not None and framed[0] == frame:
-                        framed[1].blocks.append(para)
-                    else:
-                        if framed is not None:
-                            out.append(Paragraph({}, [Inline("anchor", "", para.mark_rp, framed[1])], para.mark_rp))
-                        framed = (frame, Floating(
-                            _twips(frame.get("w")), 0.0, "textbox", {"page": "page", "margin": "margin"}.get(frame.get("hAnchor"), "column"),
-                            _twips(frame.get("x")), frame.get("xAlign"), "margin", 0.0, "bottom", blocks=[para], insets=(0.0, 0.0, 0.0, 0.0)))
-                else:
-                    if frame:
-                        self.doc.unsupported["text frame (framePr)"] += 1
-                    if framed is not None:
-                        para.items.insert(0, Inline("anchor", "", para.mark_rp, framed[1]))
-                        framed = None
-                    out.append(para)
+                if tables and "frame" not in para.pp:
+                    for fl in tables:
+                        para.items.insert(0, Inline("anchor", "", para.mark_rp, fl))
+                    tables = []
+                out.append(para)
             elif tag == W + "tbl":
                 if depth >= MAX_TABLE_DEPTH:
                     self.doc.unsupported["tables nested too deeply"] += 1
                     continue
                 table = self.table(el, depth)
                 if table.rows:
-                    out.append(table)
+                    placed = self.floating_table(table) if table.floating and depth == 0 and self.float_tables else None
+                    if placed is not None:
+                        tables.append(placed)
+                    else:
+                        if table.floating:
+                            self.doc.unsupported["floating table (laid out in the flow)"] += 1
+                        out.append(table)
+            elif tag == W + "bookmarkStart":
+                self.bookmark(el, self.early_anchors)
             elif tag in (W + "sdt", W + "customXml", W + "smartTag", W + "ins", W + "moveTo"):
                 inner = el.find(W + "sdtContent") if tag == W + "sdt" else el
                 if inner is not None:
@@ -659,15 +876,37 @@ class Reader:
                     out.extend(self.blocks(choice, table_style, depth))
             elif tag == W + "altChunk":
                 self.doc.unsupported["embedded document (altChunk)"] += 1
-            elif tag.startswith(M):
-                self.doc.unsupported["mathematics"] += 1
+            elif tag.startswith(M):  # an equation between paragraphs is one
+                around = ElementTree.Element(W + "p")
+                around.append(el)
+                out.append(self.paragraph(around, table_style))
             self.blocks_read += 1
             if self.blocks_read > MAX_BLOCKS:
                 raise OfficeportError("The document has too many paragraphs")
-        if framed is not None:
-            rp = framed[1].blocks[0].mark_rp
-            out.append(Paragraph({}, [Inline("anchor", "", rp, framed[1])], rp))
+        if tables:
+            out.append(Paragraph({}, [Inline("anchor", "", {}, fl) for fl in tables], {}))
         return out
+
+    @staticmethod
+    def floating_table(table: Table) -> Floating | None:
+        """A table placed against the page or the margin (17.4.57 tblpPr) as an object out of the flow that text
+        keeps clear of above and below; None for one placed against the text, which stays in the flow (Word moves
+        it with its paragraph, and a long one breaks across pages there)."""
+        pos = table.floating
+        v_rel = pos.get("vertAnchor", "margin")
+        if v_rel not in ("page", "margin"):
+            return None
+        h_rel = {"page": "page", "margin": "margin"}.get(pos.get("horzAnchor", "text"), "column")
+        h_align = pos.get("tblpXSpec") if pos.get("tblpXSpec") in ("left", "center", "right", "inside", "outside") else None
+        v_align = pos.get("tblpYSpec") if pos.get("tblpYSpec") in ("top", "center", "bottom", "inside", "outside") else None
+        width = sum(table.grid)
+        if width <= 0:
+            return None
+        table.indent, table.align = 0.0, "left"
+        return Floating(width, 0.0, "table", h_rel, _twips(pos.get("tblpX")), h_align, v_rel, _twips(pos.get("tblpY")),
+                        v_align, wrap="square", apart=(_twips(pos.get("leftFromText")), _twips(pos.get("rightFromText"))),
+                        dist=(_twips(pos.get("topFromText")), _twips(pos.get("bottomFromText"))), blocks=[table],
+                        insets=(0.0, 0.0, 0.0, 0.0))
 
     def paragraph_props(self, direct: dict, table_style: dict | None) -> tuple[dict, dict, dict | None, str]:
         """(paragraph properties, base run properties, list level, label text) for a paragraph."""
@@ -682,8 +921,11 @@ class Reader:
             self._para_cache[(style_id, tbl_key)] = cached
         style_pp, rp, _own = cached
         pp = self.merge_pp(style_pp, direct)
+        if style_id == self.default_para:  # named or not, it is the same style
+            pp.pop("pStyle", None)
         lvl, label = None, ""
         if pp.get("num_id") not in (None, "0"):
+            self.label_language = self.language(style_id)
             found = self.numbering(pp.get("num_id"), pp.get("ilvl", 0))
             if found is not None:
                 lvl, label = found
@@ -697,6 +939,11 @@ class Reader:
                     own = self.numbered_own(style_id)
                     under = {k: v for k, v in lvl["pp"].items() if k not in own or k == "tabs"}
                     pp = self.merge_pp(self.merge_pp(style_pp, under), direct)
+                # A style's stop for list labels ("num", from old versions) counts only for a list whose level has such a
+                # stop too. In one of Word's PDFs 30 paragraphs with it stand at 22.7 pt and 37 without it go on to 28.3.
+                if any(t[1] == "num" for t in pp.get("tabs", ())) and not any(t[1] == "num" for t in lvl["pp"].get("tabs", ())):
+                    own_tabs = direct.get("tabs", ())
+                    pp = {**pp, "tabs": tuple(t for t in pp["tabs"] if t[1] != "num" or t in own_tabs)}
         return pp, rp, lvl, label
 
     def paragraph(self, el, table_style: dict | None) -> Paragraph:
@@ -704,20 +951,40 @@ class Reader:
         direct = self.ppr(ppr_el)
         pp, base_rp, lvl, label = self.paragraph_props(direct, table_style)
         mark_rp = self.run_props(base_rp, self.rpr(ppr_el.find(W + "rPr")) if ppr_el is not None else {})
-        para = Paragraph(pp, [], mark_rp)
-        if pp.get("bidi"):
-            self.doc.unsupported["right-to-left paragraph"] += 1
         if lvl is not None:
+            pp = {**pp, "list_fmt": lvl["fmt"]}  # what the label counts in ("bullet", "decimal", ...), for writers of markup
+        para = Paragraph(pp, [], mark_rp, style_rp=base_rp)
+        if lvl is not None:
+            para.in_list = pp.get("num_id")
             label_rp = self.run_props(mark_rp, {k: v for k, v in lvl["rp"].items()}) if lvl["rp"] else mark_rp
             if label_rp.get("u") and not lvl["rp"].get("u"):
                 label_rp = {**label_rp, "u": False}
             para.label = Inline("t", label, label_rp, (lvl["suff"], lvl["jc"]))
+            para.counted = self.counted
         if ppr_el is not None:
             sect = ppr_el.find(W + "sectPr")
             if sect is not None:
                 para.section = self.section(sect)
-        self.inlines(el, para.items, base_rp)
+        para.anchors += self.early_anchors
+        self.early_anchors = []
+        saved, self.anchors = self.anchors, para.anchors
+        try:
+            self.inlines(el, para.items, base_rp)
+        finally:
+            self.anchors = saved
+        if any(i.kind == "math" for i in para.items):
+            from .maths import settle
+
+            settle(para.items)
+        if para.section is not None:
+            self.section_at += 1
         return para
+
+    @staticmethod
+    def bookmark(el, into: list) -> None:
+        name = el.get(W + "name")
+        if name and len(into) < 1000 and not name.startswith("_GoBack"):
+            into.append(name)
 
     def hidden(self) -> bool:
         """Inside a field's instructions, or inside the stored result of a field we compute."""
@@ -726,21 +993,50 @@ class Reader:
     def add_text(self, out: list, text: str, rp: dict) -> None:
         if not text or self.hidden() or rp.get("vanish"):
             return
-        if out and out[-1].kind == "t" and out[-1].rp is rp:
+        if out and out[-1].kind == "t" and out[-1].data is None and out[-1].rp is rp and out[-1].link == self.link():
             out[-1].text += text
         else:
             out.append(Inline("t", text, rp))
 
+    def counted_note(self, kind: str) -> str:
+        """The number a note's reference shows."""
+        at = min(self.section_at, len(self.section_rules) - 1)
+        return self.note_numbers.next(kind, at, self.section_rules[at][kind] if self.section_rules else self.note_rules[kind])
+
     def field_kind(self, instr: str) -> str:
         words = instr.split()
         return words[0].upper() if words else ""
+
+    def hyperlink_target(self, el) -> str | None:
+        """Where a w:hyperlink goes: its address (with the bookmark after it), or the bookmark in this document."""
+        target = self.ext.get(el.get(R + "id") or "")
+        anchor = el.get(W + "anchor")
+        if target is not None:
+            return target + ("#" + anchor if anchor else "")
+        return "#" + anchor if anchor else None
+
+    def link(self) -> str | None:
+        """The hyperlink around the text being read: a HYPERLINK or cross-reference field's result, or a w:hyperlink."""
+        for f in reversed(self.fields):
+            if f.get("link") and f["state"] == "result":
+                return f["link"]
+        return self.elem_link
 
     def inlines(self, parent, out: list, base_rp: dict) -> None:
         for el in parent:
             tag = el.tag
             if tag == W + "r":
                 self.run(el, out, base_rp)
-            elif tag in (W + "hyperlink", W + "smartTag", W + "ins", W + "moveTo", W + "customXml", W + "dir", W + "bdo"):
+            elif tag == W + "hyperlink":
+                saved, self.elem_link = self.elem_link, self.hyperlink_target(el) or self.elem_link
+                try:
+                    self.inlines(el, out, base_rp)
+                finally:
+                    self.elem_link = saved
+            elif tag == W + "bookmarkStart":
+                if self.anchors is not None:
+                    self.bookmark(el, self.anchors)
+            elif tag in (W + "smartTag", W + "ins", W + "moveTo", W + "customXml", W + "dir", W + "bdo"):
                 self.inlines(el, out, base_rp)
             elif tag == W + "sdt":
                 inner = el.find(W + "sdtContent")
@@ -752,7 +1048,13 @@ class Reader:
                     first = el.find(W + "r")
                     rp = self.run_props(base_rp, self.rpr(first.find(W + "rPr"))) if first is not None else base_rp
                     if not self.hidden():
-                        out.append(Inline("page" if kind == "PAGE" else "pages", "1", rp))
+                        out.append(Inline("page" if kind == "PAGE" else "pages", "1", rp, field_format(el.get(W + "instr") or "")))
+                elif kind in ("HYPERLINK", "REF", "PAGEREF", "NOTEREF"):
+                    saved, self.elem_link = self.elem_link, field_link(el.get(W + "instr") or "") or self.elem_link
+                    try:
+                        self.inlines(el, out, base_rp)
+                    finally:
+                        self.elem_link = saved
                 else:
                     self.inlines(el, out, base_rp)
             elif tag == MC + "AlternateContent":
@@ -762,15 +1064,37 @@ class Reader:
                 if choice is not None:
                     self.inlines(choice, out, base_rp)
             elif tag.startswith(M):
-                self.doc.unsupported["mathematics"] += 1
-                self.add_text(out, "".join(t.text or "" for t in el.iter(M + "t")), base_rp)
+                self.maths(el, out, base_rp)
+
+    def maths(self, el, out: list, base_rp: dict) -> None:
+        """An equation (22.1): in the line of text (m:oMath), or one or more on lines of their own (m:oMathPara)."""
+        from . import maths
+
+        rp = self.run_props(base_rp, self.rpr(next(el.iter(W + "rPr"), None)))
+        if self.hidden() or rp.get("vanish"):
+            return
+        if el.tag in (M + "oMathPara", M + "oMath"):
+            out += maths.of(el, rp, self.equations_stand)
+        else:  # a part of one that stands alone
+            row = maths.read_omml([el])
+            out += [maths.inline(row, rp)] * bool(row)
 
     def run(self, el, out: list, base_rp: dict) -> None:
+        start = len(out)
+        self.run_parts(el, out, base_rp)
+        link = self.link()
+        if link:
+            for item in out[start:]:
+                item.link = link
+
+    def run_parts(self, el, out: list, base_rp: dict) -> None:
         rp = self.run_props(base_rp, self.rpr(el.find(W + "rPr")))
+        marked = False
         for child in el:
             tag = child.tag
             if tag == W + "t":
-                self.add_text(out, child.text or "", rp)
+                if not marked:
+                    self.add_text(out, child.text or "", rp)
             elif tag == W + "fldChar":
                 kind = child.get(W + "fldCharType")
                 if kind == "begin":
@@ -780,9 +1104,10 @@ class Reader:
                     field = self.fields[-1]
                     field["state"] = "result"
                     name = self.field_kind(field["instr"])
+                    field["link"] = field_link(field["instr"])
                     if name in ("PAGE", "NUMPAGES", "SECTIONPAGES"):
                         if not self.hidden():
-                            out.append(Inline("page" if name == "PAGE" else "pages", "1", rp))
+                            out.append(Inline("page" if name == "PAGE" else "pages", "1", rp, field_format(field["instr"])))
                         field["skip"] = True
                     elif not name:
                         field["skip"] = True  # a field without instructions shows nothing in Word
@@ -790,7 +1115,7 @@ class Reader:
                     field = self.fields.pop()
                     name = self.field_kind(field["instr"])
                     if field["state"] == "instr" and name in ("PAGE", "NUMPAGES", "SECTIONPAGES") and not self.hidden():
-                        out.append(Inline("page" if name == "PAGE" else "pages", "1", rp))
+                        out.append(Inline("page" if name == "PAGE" else "pages", "1", rp, field_format(field["instr"])))
             elif tag == W + "instrText":
                 if self.fields and self.fields[-1]["state"] == "instr" and len(self.fields[-1]["instr"]) < 4096:
                     self.fields[-1]["instr"] += child.text or ""
@@ -812,20 +1137,36 @@ class Reader:
                 sym_rp = self.run_props(rp, {"font_ascii": face, "font_hAnsi": face, "font_cs": face, "font_eastAsia": face,
                                              "symbol": True}) if face else rp
                 if 0x20 <= code < 0x110000 and not 0xD800 <= code < 0xE000:
-                    self.add_text(out, chr(code), sym_rp)
+                    if marked and out and out[-1].kind == "fn":  # the note's own mark is this symbol
+                        out[-1].text, out[-1].rp = chr(code), sym_rp
+                        self.footnote_labels[out[-1].data] = chr(code)
+                    else:
+                        self.add_text(out, chr(code), sym_rp)
             elif tag == W + "drawing":
                 self.drawing(child, out, rp)
             elif tag in (W + "pict", W + "object"):
                 self.vml(child, out, rp)
             elif tag == W + "footnoteReference":
-                self.footnote_number += 1
-                label = str(self.footnote_number)
+                if child.get(W + "customMarkFollows") not in (None, *_FALSE):  # the text after it is its mark, and it is not counted
+                    label = "".join(t.text or "" for t in el.findall(W + "t")) or "*"
+                    marked = True
+                    self.doc.own_marks.add(child.get(W + "id"))
+                else:
+                    label = self.counted_note("footnotePr")
                 self.footnote_labels[child.get(W + "id")] = label
                 out.append(Inline("fn", label, rp, child.get(W + "id")))
             elif tag == W + "footnoteRef":
                 self.add_text(out, self.footnote_label, rp)
             elif tag == W + "endnoteReference":
-                self.doc.unsupported["endnotes"] += 1
+                label = self.counted_note("endnotePr")
+                nid = child.get(W + "id") or ""
+                if nid not in self.endnote_labels and len(self.endnote_order) < 10000:
+                    self.endnote_order.append(nid)
+                self.endnote_labels[nid] = label
+                if label and not self.hidden() and not rp.get("vanish"):
+                    out.append(Inline("t", label, rp, ("endnote", nid)))  # a piece of its own: it links to its note
+            elif tag == W + "endnoteRef":
+                self.add_text(out, self.footnote_label, rp)
             elif tag == W + "ptab":
                 self.doc.unsupported["alignment tab (ptab)"] += 1
                 out.append(Inline("tab", "\t", rp))
@@ -857,21 +1198,37 @@ class Reader:
                 height += (float(effect.get("t") or 0) + float(effect.get("b") or 0)) / 12700.0
         except (AttributeError, TypeError, ValueError):
             return
-        part = None
-        kind = "picture"
-        blip = next(inline.iter(A + "blip"), None)
-        if blip is not None:
-            target = self.rels.get(blip.get(R + "embed") or "")
-            part = target[1] if target else None
-        else:
-            geometry = next(inline.iter(A + "prstGeom"), None)
-            if geometry is not None and geometry.get("prst") in ("line", "straightConnector1"):
-                kind = "line"
-            else:
-                kind = "box"
-                self.doc.unsupported["inline chart, diagram or shape (drawn as a box)"] += 1
-        if 0 <= width < 14400 and 0 <= height < 14400:
-            out.append(Inline("img", "￼", rp, Picture(width, height, part, kind)))
+        if not (0 <= width < 14400 and 0 <= height < 14400):
+            return
+        pad = [0.0] * 4
+        if effect is not None:
+            pad = [float(effect.get(k) or 0) / 12700.0 for k in ("l", "t", "r", "b")]
+        f = self.graphic(inline, max(width - pad[0] - pad[2], 0.0), max(height - pad[1] - pad[3], 0.0))
+        if f.kind == "picture" and f.chart is None:  # Word gives a plain picture no more room than its size
+            width, height = f.width, f.height
+        pic = Picture(width, height, f.part, f.kind, f.chart, self.alt_text(inline), f.parts)
+        if f.kind == "box":
+            self.doc.unsupported["inline chart, diagram or shape (drawn as a box)"] += 1
+        elif f.kind == "textbox" or f.turn:
+            f.h_off, f.v_off = pad[:2]
+            pic.kind, pic.chart, pic.part = "group", [f], None
+        elif f.kind == "group":
+            for member in f.chart:
+                member.h_off += pad[0]
+                member.v_off += pad[1]
+        elif isinstance(f.chart, shapes.Shape):
+            if f.chart.flipped("flipH"):  # the room is given for the shape before it is flipped
+                pad[0], pad[2] = pad[2], pad[0]
+            if f.chart.flipped("flipV"):
+                pad[1], pad[3] = pad[3], pad[1]
+            f.chart.pad = tuple(pad)
+        out.append(Inline("img", "￼", rp, pic))
+
+    @staticmethod
+    def alt_text(el) -> str:
+        """The alternative text of a drawing (wp:docPr's description, else its title), cut to a sensible length."""
+        props = el.find(WP + "docPr")
+        return ((props.get("descr") or props.get("title") or "")[:1000]) if props is not None else ""
 
     def anchor(self, el, out: list, rp: dict) -> None:
         """A floating object (20.4.2.3): where it sits, how text avoids it, and what it is: a
@@ -904,64 +1261,218 @@ class Reader:
             if child.tag.startswith(WP + "wrap"):
                 name = child.tag[len(WP) + 4:]
                 f.wrap = name[:1].lower() + name[1:]
-        f.behind = el.get("behindDoc") in ("1", "true")
-        f.dist = (emu(el.get("distT")), emu(el.get("distB")))
-        box = next(el.iter(W + "txbxContent"), None)
-        blip = next(el.iter(A + "blip"), None)
-        if box is not None:
-            f.kind = "textbox"
-            body = next(el.iter(WPS + "bodyPr"), None)
-            upright = True
-            if body is not None:
-                f.insets = (emu(body.get("lIns"), 7.2), emu(body.get("tIns"), 3.6), emu(body.get("rIns"), 7.2),
-                            emu(body.get("bIns"), 3.6))
-                f.valign = {"ctr": "center", "b": "bottom"}.get(body.get("anchor"), "top")
-                upright = body.get("vert") in (None, "horz") and body.get("rot") in (None, "0")
-            if not upright:
-                self.doc.unsupported["text box with turned text (not drawn)"] += 1
-            elif self.box_depth < 3:
-                saved, self.fields = self.fields, []
-                self.box_depth += 1
-                try:
-                    f.blocks = self.blocks(box, None, MAX_TABLE_DEPTH - 3)
-                finally:
-                    self.fields = saved
-                    self.box_depth -= 1
-        elif blip is not None:
-            f.kind = "picture"
-            target = self.rels.get(blip.get(R + "embed") or "")
-            f.part = target[1] if target else None
-        else:
-            geometry = next(el.iter(A + "prstGeom"), None)
-            if geometry is not None and geometry.get("prst") in ("line", "straightConnector1"):
-                f.kind = "line"
-            else:
-                self.doc.unsupported["floating shape or chart (not drawn)"] += 1
+                f.sides = {"left": "left", "right": "right", "largest": "largest"}.get(child.get("wrapText"), "both")
+        f.behind = el.get("behindDoc") in ("1", "true") and f.wrap == "none"
+        f.dist, f.apart = (emu(el.get("distT")), emu(el.get("distB"))), (emu(el.get("distL")), emu(el.get("distR")))
+        found = self.graphic(el, f.width, f.height)
+        if found.kind == "box":
+            self.doc.unsupported["floating shape or chart (not drawn)"] += 1
+        for name in ("kind", "part", "parts", "chart", "blocks", "more", "insets", "valign", "turn", "text_turn", "nowrap"):
+            setattr(f, name, getattr(found, name))
         out.append(Inline("anchor", "", rp, f))
 
-    def vml(self, el, out: list, rp: dict) -> None:
-        if next(el.iter(W + "txbxContent"), None) is not None:
-            self.doc.unsupported["text box"] += 1
+    # what a drawing holds
+
+    def graphic(self, el, width: float, height: float) -> Floating:
+        """The object an inline or anchored drawing holds, in a box of that size; kind "box" for one that isn't drawn."""
+        data = el.find(f"{A}graphic/{A}graphicData")
+        self.boxes_read = set()
+        objects = [self.object(node, width, height, 0) for node in (data if data is not None else ())]
+        objects = [f for f in objects if f is not None]
+        f = objects[0] if len(objects) == 1 else Floating(width, height, "group", chart=objects) if objects else Floating(width, height)
+        # text and pictures of objects that are not drawn: kept for the outputs that only hold what a document says
+        for box in el.iter(W + "txbxContent"):
+            if id(box) not in self.boxes_read:
+                extra = Floating(width, height)
+                self.box_text(box, extra)
+                f.more += extra.blocks
+        shown = set(held(f)[1])
+        for blip in el.iter(A + "blip"):
+            target = self.rels.get(blip.get(R + "embed") or "")
+            if target is not None and target[1] not in shown:
+                shown.add(target[1])
+                f.parts.append(target[1])
+        return f
+
+    def look(self) -> shapes.Look:
+        """The theme, colours and pictures the drawings of this part refer to."""
+        found = self.looks.get(id(self.rels))
+        if found is None or found.rels is not self.rels:
+            from . import pptx
+
+            theme = next(iter(self.looks.values())).theme if self.looks else pptx.Theme(self.theme_root)
+            found = self.looks[id(self.rels)] = shapes.Look(theme, self.rels, self.color_map or None)
+        return found
+
+    def object(self, node, width: float, height: float, depth: int) -> Floating | None:
+        """One object of a drawing: a picture, a shape with or without text, a chart, or a group or canvas of them."""
+        f = Floating(width, height)
+        self.group_objects += 1
+        if self.group_objects > 20000:
+            return None
+        if node.tag == PIC + "pic":
+            fill, props = node.find(PIC + "blipFill"), node.find(PIC + "spPr")
+            blip = fill.find(A + "blip") if fill is not None else None
+            target = self.rels.get(blip.get(R + "embed") or "") if blip is not None else None
+            f.kind, f.part = "picture", target[1] if target else None
+            f.turn = self.turned(props)
+            if f.part and shapes.picture_is_plain(fill, props) is False:
+                f.chart = shapes.picture(fill, props, self.look())
+            return f
+        if node.tag == WPS + "wsp":
+            self.shape(node, f)
+            return f
+        if node.tag in (WPG + "wgp", WPG + "grpSp", WPC + "wpc"):
+            f.kind, f.chart = "group", []
+            f.turn = self.turned(node.find(WPG + "grpSpPr"))
+            if depth < 8:
+                self.group(node, f, depth)
+            return f
+        if node.tag == WPG + "graphicFrame" or node.tag == CHART + "chart":
+            f.chart = self.chart(node)
+            f.kind = "chart" if f.chart is not None else "box"
+            return f
+        return None
+
+    @staticmethod
+    def turned(props) -> float:
+        xfrm = props.find(A + "xfrm") if props is not None else None
+        return (_int(xfrm.get("rot")) / 60000.0) % 360 if xfrm is not None else 0.0
+
+    def shape(self, sp, f: Floating) -> None:
+        """A shape (wps:wsp): what it looks like, and its text laid out as a text box's."""
+        props = sp.find(WPS + "spPr")
+        f.chart = shapes.read(props, sp.find(WPS + "style"), self.look())
+        f.turn = self.turned(props)
+        geometry = props.find(A + "prstGeom") if props is not None else None
+        f.kind = "line" if geometry is not None and geometry.get("prst") in ("line", "straightConnector1") else "shape"
+        fill = props.find(A + "blipFill") if props is not None else None
+        blip = fill.find(A + "blip") if fill is not None else None
+        target = self.rels.get(blip.get(R + "embed") or "") if blip is not None else None
+        if target:
+            f.parts.append(target[1])
+        box = sp.find(f"{WPS}txbx/{W}txbxContent")
+        if box is None:
             return
-        for shape in el.iter():
-            if shape.tag in (V + "shape", V + "rect", V + "line", V + "group", V + "oval", V + "roundrect"):
-                style = dict(item.split(":", 1) for item in (shape.get("style") or "").replace(" ", "").split(";") if ":" in item)
-                if style.get("position") == "absolute":
-                    self.doc.unsupported["floating picture or shape (VML)"] += 1
-                    return
-                size = []
-                for key in ("width", "height"):
-                    value = style.get(key, "")
-                    try:
-                        unit = {"pt": 1.0, "in": 72.0, "cm": 28.3465, "mm": 2.83465, "px": 0.75}[value[-2:]]
-                        size.append(float(value[:-2]) * unit)
-                    except (KeyError, ValueError):
-                        size.append(0.0)
-                if 0 < size[0] < 14400 and 0 < size[1] < 14400:
-                    image = next(shape.iter(V + "imagedata"), None)
-                    target = self.rels.get(image.get(R + "id") or "") if image is not None else None
-                    out.append(Inline("img", "￼", rp, Picture(size[0], size[1], target[1] if target else None)))
-                return
+        f.kind = "textbox"
+        body = sp.find(WPS + "bodyPr")
+        if body is not None:
+            f.insets = tuple(_int(body.get(k), d) / 12700.0 for k, d in
+                             (("lIns", 91440), ("tIns", 45720), ("rIns", 91440), ("bIns", 45720)))
+            f.valign = {"ctr": "center", "b": "bottom"}.get(body.get("anchor"), "top")
+            f.nowrap = body.get("wrap") == "none"
+            way = body.get("vert") or "horz"
+            f.text_turn = {"horz": 0, "vert": 90, "eaVert": 90, "vert270": 270}.get(way, -1)
+            if f.text_turn < 0:
+                f.text_turn = 0
+                self.doc.unsupported["text box with stacked text (laid out in lines)"] += 1
+        self.box_text(box, f)
+
+    def box_text(self, box, f: Floating) -> None:
+        self.boxes_read.add(id(box))
+        if self.box_depth >= 3:
+            return
+        saved, self.fields = self.fields, []
+        self.box_depth += 1
+        try:
+            f.blocks = self.blocks(box, None, MAX_TABLE_DEPTH - 3)
+        finally:
+            self.fields = saved
+            self.box_depth -= 1
+
+    def group(self, node, f: Floating, depth: int) -> None:
+        """The objects of a group (wpg:wgp, wpg:grpSp) or a canvas (wpc:wpc), each placed in the group's box. A group in a
+        group that is neither turned nor flipped gives its objects to the one it is in."""
+        props = node.find(WPG + "grpSpPr")
+        xfrm = props.find(A + "xfrm") if props is not None else None
+
+        def pair(tag, one, two, default):
+            el = xfrm.find(A + tag) if xfrm is not None else None
+            return (_int(el.get(one)) / 12700.0, _int(el.get(two)) / 12700.0) if el is not None else default
+
+        ox, oy = pair("chOff", "x", "y", (0.0, 0.0))
+        cw, ch = pair("chExt", "cx", "cy", pair("ext", "cx", "cy", (f.width, f.height)))
+        sx, sy = f.width / cw if cw else 1.0, f.height / ch if ch else 1.0
+        flip_h, flip_v = (xfrm is not None and xfrm.get(k) in ("1", "true") for k in ("flipH", "flipV"))
+        for child in node:
+            if child.tag == MC + "AlternateContent":
+                child = next((c for c in child.findall(MC + "Choice") for c in c), None)
+                if child is None:
+                    continue
+            own = next((child.find(k) for k in (WPS + "spPr", PIC + "spPr", WPG + "grpSpPr") if child.find(k) is not None), None)
+            at = own.find(A + "xfrm") if own is not None else child.find(WPG + "xfrm")
+            off, ext = (at.find(A + "off"), at.find(A + "ext")) if at is not None else (None, None)
+            if off is None or ext is None:
+                continue
+            w, h = _int(ext.get("cx")) / 12700.0 * sx, _int(ext.get("cy")) / 12700.0 * sy
+            x, y = (_int(off.get("x")) / 12700.0 - ox) * sx, (_int(off.get("y")) / 12700.0 - oy) * sy
+            if not (0 <= w < 14400 and 0 <= h < 14400 and -14400 < x < 14400 and -14400 < y < 14400):
+                continue
+            m = self.object(child, w, h, depth + 1)
+            if m is None or m.kind == "box":
+                self.doc.unsupported["object in a group of a kind not drawn"] += 1
+                continue
+            if m.kind == "group":
+                m.turn = self.turned(own)
+            if flip_h:
+                x = f.width - x - w
+            if flip_v:
+                y = f.height - y - h
+            if flip_h != flip_v:
+                m.turn = -m.turn % 360
+            if (flip_h or flip_v) and isinstance(m.chart, shapes.Shape):
+                m.chart.flip(flip_h, flip_v)
+            m.h_off, m.v_off = x, y
+            if m.kind == "group" and not m.turn:
+                for inner in m.chart:
+                    inner.h_off += x
+                    inner.v_off += y
+                f.chart.extend(m.chart)
+            else:
+                f.chart.append(m)
+
+    def chart(self, el):
+        """The chart a drawing holds (its cached values), or None."""
+        ref = next(el.iter(CHART + "chart"), None)
+        if ref is None:
+            return None
+        target = self.rels.get(ref.get(R + "id") or "")
+        if target is None or not self.pkg.has(target[1]) or self.charts_read >= MAX_CHARTS:
+            self.doc.unsupported["chart without its part (not drawn)"] += 1
+            return None
+        self.charts_read += 1
+        colors = self.look().colors
+        with charts.themed(colors):
+            found = charts.read(self.pkg.xml(target[1]), self.theme.get("minorHAnsi") or "")
+        if found is None:
+            self.doc.unsupported["chart of a kind not drawn"] += 1
+            return None
+        found.colors = colors
+        if self.pkg.xml(target[1]).find(CHART + "userShapes") is not None:
+            self.doc.unsupported["shapes drawn over a chart"] += 1
+        for name in found.unsupported:
+            self.doc.unsupported["chart: " + name] += 1
+        return found
+
+    def vml(self, el, out: list, rp: dict) -> None:
+        """An older drawing (w:pict, w:object): in the line, or anchored at it."""
+        from . import vml
+
+        if self.drawings is None:
+            self.drawings = vml.Drawings(self)
+        self.boxes_read = set()
+        found = self.drawings.read(el)
+        f, style = found if found is not None else (Floating(0.0, 0.0), {})
+        for box in el.iter(W + "txbxContent"):  # the text of what isn't drawn, for the outputs that only hold the text
+            if id(box) not in self.boxes_read:
+                extra = Floating(f.width, f.height)
+                self.box_text(box, extra)
+                f.more += extra.blocks
+        if style.get("position") == "absolute" or (f.more and not f.width):
+            vml.place(f, style, el)
+            out.append(Inline("anchor", "", rp, f))
+        elif 0 < f.width and 0 < f.height or f.kind == "line":
+            out.append(in_line(f, rp))
 
     # --- tables ------------------------------------------------------------------------------------
 
@@ -973,6 +1484,8 @@ class Reader:
                 d["style"] = child.get(W + "val")
             elif name == "tblInd" and child.get(W + "type") in (None, "dxa"):
                 d["indent"] = _twips(child.get(W + "w"))
+            elif name == "bidiVisual":
+                d["rtl"] = _on(child)
             elif name == "jc":
                 d["align"] = {"start": "left", "end": "right"}.get(child.get(W + "val"), child.get(W + "val"))
             elif name == "tblBorders":
@@ -980,30 +1493,34 @@ class Reader:
             elif name == "tblCellMar":
                 d["margins"] = _margins(child)
             elif name == "tblpPr":
-                d["floating"] = True
+                d["floating"] = {k[NW:] if k.startswith(W) else k: v for k, v in child.attrib.items()}
+            elif name in ("tblStyleRowBandSize", "tblStyleColBandSize"):
+                d["row_band" if name == "tblStyleRowBandSize" else "column_band"] = min(max(_int(child.get(W + "val"), 1), 1), 1000)
+            elif name == "tblLook":
+                try:
+                    bits = int(child.get(W + "val") or "0", 16)
+                except ValueError:
+                    bits = 0
+                on = {k for k, bit in _LOOK.items() if (child.get(W + k) not in _FALSE if child.get(W + k) is not None else bits & bit)}
+                d["look"] = frozenset(on | {band for band, no in (("hband", "noHBand"), ("vband", "noVBand")) if no not in on})
         return d
 
     def table(self, el, depth: int) -> Table:
         own = self.tblpr(el.find(W + "tblPr")) if el.find(W + "tblPr") is not None else {}
         style_id = own.get("style") or self.default_table
         style = self.table_chain(style_id)
-        if style.get("conditional"):
-            self.doc.unsupported["table style: conditional formatting"] += 1
-        if own.get("floating"):
-            self.doc.unsupported["floating table"] += 1
-        spp, srp = self.chain(style_id) if style_id in self.styles else ({}, {})
-        inherited = {"pp": spp, "rp": srp} if (spp or srp) else None
-        if inherited is not None:
-            inherited = self._chains.setdefault(("tbl", style_id), inherited)
+        inherited = self.table_text(style_id, (), {}) if style_id in self.styles else None
         grid = [_twips(col.get(W + "w")) for col in el.findall(f"{W}tblGrid/{W}gridCol")][:256]
         table = Table([], grid, own.get("indent", style.get("indent", 0.0)), own.get("align", style.get("align", "left")),
                       {**style.get("borders", {}), **own.get("borders", {})},
                       {"left": 5.4, "right": 5.4, "top": 0.0, "bottom": 0.0, **style.get("margins", {}), **own.get("margins", {})})
-        for tr in el:
-            if tr.tag == W + "sdt":
-                tr = next(tr.iter(W + "tr"), None)
-            if tr is None or tr.tag != W + "tr":
-                continue
+        table.floating = own.get("floating")
+        table.rtl = own.get("rtl", style.get("rtl", False))
+        if table.rtl and table.align == "right":
+            table.indent = table.margins["left"] if self.doc.compat < 15 else 0.0
+        rows = list(_members(el, W + "tr"))
+        looks = _Look(self, style_id, style, own, len(rows), max(len(grid), 1)) if style.get("when") else None
+        for tr in rows:
             row = Row([])
             skip = 0
             trpr = tr.find(W + "trPr")
@@ -1021,12 +1538,9 @@ class Reader:
                         skip = _int(child.get(W + "val"))
             row.before = sum(grid[:skip])
             column = skip
-            for tc in tr:
-                if tc.tag == W + "sdt":
-                    tc = next(tc.iter(W + "tc"), None)
-                if tc is None or tc.tag != W + "tc":
-                    continue
+            for tc in _members(tr, W + "tc"):
                 cell = Cell([], 0.0)
+                given: dict = {}  # what the cell says itself
                 tcpr = tc.find(W + "tcPr")
                 width = None
                 if tcpr is not None:
@@ -1039,21 +1553,27 @@ class Reader:
                         elif name == "vMerge":
                             cell.vmerge = "restart" if child.get(W + "val") == "restart" else "continue"
                         elif name == "tcBorders":
-                            cell.borders = _borders(child)
+                            given["borders"] = _borders(child)
                         elif name == "shd":
-                            cell.fill = _fill(child)
+                            given["fill"] = _fill(child)
                         elif name == "vAlign":
-                            cell.valign = child.get(W + "val") or "top"
+                            given["valign"] = child.get(W + "val") or "top"
+                        elif name == "hideMark":
+                            cell.hide_mark = _on(child)
                         elif name == "tcMar":
-                            cell.margins = _margins(child)
+                            given["margins"] = _margins(child)
                         elif name == "textDirection":
-                            self.doc.unsupported["rotated text in a table cell"] += 1
+                            cell.turn = {"btLr": 270, "tbRl": 90, "tbRlV": 90}.get(child.get(W + "val") or "", 0)
                 from_grid = sum(grid[column:column + cell.span])
                 cell.width = from_grid if from_grid > 0 else (width or 72.0)
+                text = inherited
+                if looks is not None:
+                    look, text = looks.cell(len(table.rows), column, column + cell.span)
+                    given = _over(look, given)
+                cell.borders, cell.fill = given.get("borders", {}), given.get("fill")
+                cell.valign, cell.margins = given.get("valign", "top"), given.get("margins", {})
                 column += cell.span
-                if cell.vmerge:
-                    self.doc.unsupported["vertically merged cells"] += 1
-                cell.blocks = self.blocks(tc, inherited, depth + 1)
+                cell.blocks = self.blocks(tc, text, depth + 1)
                 row.cells.append(cell)
             if row.cells:
                 table.rows.append(row)

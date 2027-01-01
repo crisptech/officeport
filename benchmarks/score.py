@@ -116,9 +116,12 @@ def main() -> int:
     ap.add_argument("--corpus", type=Path, default=DEFAULT_CORPUS)
     ap.add_argument("--out", type=Path, default=ROOT / "benchmarks" / "results" / "m4-word.json")
     ap.add_argument("--controls-only", action="store_true")
+    # The controls test the scale, on two documents of the first set (018 and 012) that they were made for; a
+    # held-out set scored with the same scale runs them there.
+    ap.add_argument("--controls-corpus", type=Path, default=None)
     args = ap.parse_args()
     cache = WORK / "cache"
-    ctl = controls(args.corpus, cache)
+    ctl = controls(args.controls_corpus or args.corpus, cache)
     for c in ctl:
         print(("PASS " if c["pass"] else "FAIL ") + c["control"], c["got"])
     if not all(c["pass"] for c in ctl):

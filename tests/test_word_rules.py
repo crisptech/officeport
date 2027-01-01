@@ -138,12 +138,12 @@ def test_an_empty_paragraph_with_a_break_does_not_take_a_page_of_its_own(tmp_pat
 
 
 def test_a_justified_line_squeezes_its_spaces_to_take_one_more_word(tmp_path, arial):
-    # Word 2013 and later: every space of a justified line can give up a quarter of its width, in
-    # whole units of 1/600 inch (Arial 12: 27.8 units, so 6 units, 0.72 points a space).
+    # Word 2013 and later: every space of a justified line can give up a quarter of its width (Arial 12: 0.834 points),
+    # up to 0.249 in its PDFs and no more from 0.251 on.
     words = ["alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta"]
     text = " ".join(words)
     natural = arial.width(text, 12)
-    give = 6 * 0.72  # six spaces
+    give = 6 * arial.width(" ", 12) / 4  # six spaces
     column = 595.3 - 144
 
     def lines(alignment: str, short_by: float) -> list:
@@ -158,7 +158,9 @@ def test_a_justified_line_squeezes_its_spaces_to_take_one_more_word(tmp_path, ar
     assert "".join(t[2] for t in first).split() == words  # justified: it fits with narrower spaces
     last_x, _y, last = [t for t in first if t[2].strip()][-1]
     assert last_x + arial.width(last.strip(), 12) == pytest.approx(limit, abs=0.01)  # and ends at the edge
-    too_much, _limit = lines("both", give + 0.5)
+    squeezed, _limit = lines("both", give - 0.05)
+    assert "".join(t[2] for t in squeezed if t[1] == squeezed[0][1]).split() == words
+    too_much, _limit = lines("both", give + 0.05)
     first = [t for t in too_much if t[1] == too_much[0][1]]
     assert "".join(t[2] for t in first).split() == words[:-1]  # more than a quarter of each space: no
 
@@ -359,3 +361,113 @@ def test_a_level_override_that_says_nothing_starts_at_zero(tmp_path):
     body = item("Introduction", 0, 1) + item("Policy", 1, 2) + item("Terminology", 1, 1)
     doc = docx.read(write_docx(tmp_path / "a.docx", body, extra={"word/numbering.xml": numbering}))
     assert [p.label.text for p in doc.blocks] == ["1", "1.0", "1.1"]  # Word shows "1.0 IPR Policy", then 1.1
+
+
+@pytest.mark.parametrize(("rpr", "share"), [("", 0.51), ('<w:w w:val="103"/><w:spacing w:val="4"/>', 0.4)], ids=["plain", "spaced"])
+def test_a_line_that_is_better_filled_than_squeezed_is_filled(tmp_path, arial, rpr, share):
+    """A short last word is left to the next line when squeezing it in would take more than half (0.4 in spaced text) of
+    what the line lacks without it: of 264 lines in Word's PDFs none went the other way."""
+    text = " ".join(["mmmmmm"] * 5 + ["ii"])
+
+    def first(right: float) -> list:
+        ppr = f'<w:ind w:right="{round(right * 20)}"/><w:jc w:val="both"/>'
+        shown = texts(pages_of(tmp_path, para(text + " and more words follow here", ppr, rpr))[0])
+        return "".join(t[2] for t in shown if t[1] == shown[0][1]).split()
+
+    def ends(words: str) -> float:
+        more = f'<w:r><w:rPr>{rpr}<w:color w:val="FF0000"/></w:rPr><w:t>x</w:t></w:r></w:p>'
+        return texts(pages_of(tmp_path, para(words, "", rpr).removesuffix("</w:p>") + more)[0])[-1][0] - 72
+
+    whole, without = ends(text), ends(" ".join(["mmmmmm"] * 5))
+    column = 595.3 - 144
+    turning = (whole + share * without) / (1 + share)  # where the excess is `share` of the lack
+    assert first(column - turning - 0.35)[-1] == "ii"
+    assert first(column - turning + 0.35)[-1] == "mmmmmm"
+
+
+def test_leader_dots_stand_above_each_other(tmp_path, arial):
+    """The dots stand on a grid from the page's left edge, whole units of 1/600 inch apart, wherever the text before ends."""
+    stop = '<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="8000"/></w:tabs>'
+    body = "".join(f"<w:p><w:pPr>{stop}</w:pPr><w:r><w:t>{t}</w:t><w:tab/><w:t>7</w:t></w:r></w:p>" for t in ("One", "Another one", "I"))
+    dots = [op for op in pages_of(tmp_path, body)[0]["ops"] if op[0] == "T" and set(op[6]) == {"."}]
+    step = round(arial.width(".", 100) / 100 * 100) * 72 / 600  # 12 pt are 100 units
+    assert len(dots) == 3
+    assert len({round(op[1], 2) for op in dots}) == 3
+    for op in dots:
+        assert (op[1] / step) % 1 == pytest.approx(0, abs=1e-6) or (op[1] / step) % 1 == pytest.approx(1, abs=1e-6)
+        assert arial.width(".", 12) + op[8] == pytest.approx(step, abs=1e-6)
+    texts_ = {t: x for x, _y, t in texts(pages_of(tmp_path, body)[0])}
+    assert texts_["Another one"] + arial.width("Another one", 12) <= dots[1][1] < texts_["Another one"] + arial.width("Another one", 12) + step
+    end = dots[0][1] + step * len(dots[0][6])
+    assert texts_["7"] - step < end <= texts_["7"] + 1e-6
+
+
+@pytest.mark.parametrize("numbered", [False, True])
+def test_numbered_lines_keep_the_space_above_a_pages_first(tmp_path, arial, numbered):
+    """A heading that starts its page loses the space above it (Word 2013 on), but not where the lines are numbered."""
+    section = SECTION.replace("</w:sectPr>", '<w:lnNumType w:countBy="1"/></w:sectPr>') if numbered else SECTION
+    body = para("a") + para("heading", '<w:pageBreakBefore/><w:spacing w:before="480"/>')
+    y = next(t[1] for t in texts(pages_of(tmp_path, body, section=section)[1]) if t[2] == "heading")
+    assert y == pytest.approx(72 + first_baseline(arial) + (24 if numbered else 0), abs=0.001)
+
+
+HEADED = {"word/header1.xml": f'<w:hdr {NS}>{para("H", "", "<w:sz w:val=" + chr(34) + "72" + chr(34) + "/>")}{para()}</w:hdr>',
+          "word/_rels/document.xml.rels": '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/'
+          'relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" '
+          'Target="styles.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'
+          'settings" Target="settings.xml"/><Relationship Id="rId7" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+          'relationships/header" Target="header1.xml"/></Relationships>'}
+
+
+def test_a_headers_last_line_can_count_by_its_letters_alone(tmp_path, arial):
+    """suppressTopSpacing: a header taller than its margin pushes the text down by its last line's ascent only."""
+    section = SECTION.replace("<w:pgSz", '<w:headerReference w:type="default" r:id="rId7"/><w:pgSz')
+    settings = (f'<w:settings {NS}><w:compat>{{}}<w:compatSetting w:name="compatibilityMode" '
+                'w:uri="http://schemas.microsoft.com/office/word" w:val="15"/></w:compat></w:settings>')
+
+    def top(option: str) -> float:
+        page = pages_of(tmp_path, para("text"), section=section, extra={**HEADED, "word/settings.xml": settings.format(option)})[0]
+        return next(t[1] for t in texts(page) if t[2] == "text")
+
+    m = arial.metrics
+    below = (m.line_gap - m.descender) * 12 / m.units_per_em
+    assert top("") > 72 + first_baseline(arial) + 5
+    assert top("") - top("<w:suppressTopSpacing/>") == pytest.approx(below, abs=0.001)
+
+
+NOTES_RELS = ('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+              '<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes" '
+              'Target="footnotes.xml"/></Relationships>')
+
+
+def noted(tmp_path, separator: str, body: str) -> dict:
+    notes = (f'<?xml version="1.0"?><w:footnotes {NS}>{separator}<w:footnote w:id="2"><w:p><w:r><w:footnoteRef/></w:r><w:r>'
+             f'<w:t xml:space="preserve"> first note</w:t></w:r></w:p></w:footnote><w:footnote w:id="3"><w:p><w:r><w:footnoteRef/></w:r>'
+             f'<w:r><w:t xml:space="preserve"> second note</w:t></w:r></w:p></w:footnote></w:footnotes>')
+    return pages_of(tmp_path, body, extra={"word/footnotes.xml": notes, "word/_rels/document.xml.rels": NOTES_RELS})[0]
+
+
+CITED = '<w:p><w:r><w:t>text</w:t></w:r><w:r><w:footnoteReference w:id="2"/></w:r></w:p>'
+
+
+def test_the_documents_own_separator_stands_above_the_footnotes(tmp_path):
+    """Its text, or its plain line, which is two inches long and stands at the right in a right-to-left paragraph."""
+    def between(content: str) -> tuple:
+        page = noted(tmp_path, f'<w:footnote w:type="separator" w:id="-1">{content}</w:footnote>' if content else "", CITED)
+        foot = next(op[2] for op in page["ops"] if op[0] == "T" and "note" in "".join(op[6]))
+        return ([(round(op[1], 1), round(op[3], 1)) for op in page["ops"] if op[0] == "L" and 300 < op[2] < foot],
+                [t for _x, y, t in texts(page) if 300 < y < foot - 1])
+
+    line = "<w:r><w:separator/></w:r>"
+    assert between(f"<w:p>{line}</w:p>") == between("") == ([(72.0, 216.0)], [])
+    assert between(f'<w:p><w:pPr><w:bidi/></w:pPr>{line}</w:p>') == ([(379.3, 523.3)], [])
+    assert between(para("_________")) == ([], ["_________"])
+
+
+def test_a_note_with_a_mark_of_its_own_is_not_counted(tmp_path):
+    body = ('<w:p><w:r><w:t>one</w:t></w:r><w:r><w:footnoteReference w:customMarkFollows="1" w:id="2"/><w:t>†</w:t></w:r></w:p>'
+            '<w:p><w:r><w:t>two</w:t></w:r><w:r><w:footnoteReference w:id="3"/></w:r></w:p>')
+    rows: dict = {}
+    for x, y, t in texts(noted(tmp_path, "", body)):
+        rows.setdefault(round(y), []).append((x, t))
+    assert ["".join(t for _x, t in sorted(r)) for _y, r in sorted(rows.items())] == ["one†", "two1", "† first note", "1 second note"]

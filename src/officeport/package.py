@@ -91,3 +91,12 @@ class Package:
             target = target.lstrip("/") if target.startswith("/") else posixpath.normpath(posixpath.join(folder, target))
             out[rel.get("Id") or ""] = (rel.get("Type") or "", target)
         return out
+
+    def hyperlinks(self, part: str) -> dict[str, str]:
+        """The hyperlinks of a part: relationship id -> the address it points to (external targets only)."""
+        folder, base = posixpath.split(part)
+        name = posixpath.join(folder, "_rels", base + ".rels")
+        if not self.has(name):
+            return {}
+        return {rel.get("Id") or "": rel.get("Target") or "" for rel in self.xml(name).iter(REL_NS + "Relationship")
+                if rel.get("TargetMode") == "External" and (rel.get("Type") or "").endswith("/hyperlink")}

@@ -4,17 +4,28 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "officeport"
-version = "0.0.1"
-description = "Office documents laid out as pages: reads Word documents and writes PDF, on typeport (fonts and text) and bookport's PDF writer. No LibreOffice."
+version = "0.1.0"
+description = "Office documents, spreadsheets, presentations and Visio drawings laid out as PDF pages with real text, and written in other office formats. No LibreOffice."
 readme = "README.md"
 license = "MIT"
-license-files = ["LICENSE"]
-authors = [{ name = "Pure Tech" }]
+license-files = ["LICENSE", "NOTICE-ECMA.txt"]
+authors = [{ name = "Crisp Tech" }]
+keywords = ["docx", "odt", "rtf", "xlsx", "pptx", "visio", "pdf", "office", "converter"]
 requires-python = ">=3.10"
-dependencies = ["typeport", "bookport"]
+dependencies = [
+    "pillow>=10",
+    "bookport @ git+https://github.com/crisptech/bookport@v0.5.0",
+    "typeport @ https://github.com/crisptech/typeport/releases/download/v0.1.0/typeport-0.1.0-py3-none-win_amd64.whl ; sys_platform == 'win32' and platform_machine == 'AMD64'",
+]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.16,<0.17", "pypdfium2>=5", "numpy>=1.24"]  # pdfium and numpy: the scorer in benchmarks/
+
+[project.urls]
+Homepage = "https://github.com/crisptech/officeport"
+Source = "https://github.com/crisptech/officeport"
+Issues = "https://github.com/crisptech/officeport/issues"
+Changelog = "https://github.com/crisptech/officeport/blob/main/CHANGELOG.md"
 
 [project.scripts]
 officeport = "officeport.__main__:main"

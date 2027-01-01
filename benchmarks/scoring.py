@@ -64,6 +64,7 @@ def _chars(page) -> list[tuple[float, float, float, float, float, str]]:
     tp = page.get_textpage()
     raw = tp.raw
     n = pdfium_c.FPDFText_CountChars(raw)
+    matrix = pdfium_c.FS_MATRIX()
     x, y = ctypes.c_double(), ctypes.c_double()
     left, right, bottom, top = ctypes.c_double(), ctypes.c_double(), ctypes.c_double(), ctypes.c_double()
     out = []
@@ -79,6 +80,8 @@ def _chars(page) -> list[tuple[float, float, float, float, float, str]]:
                                             ctypes.byref(top)):
             continue
         size = pdfium_c.FPDFText_GetFontSize(raw, i)
+        if pdfium_c.FPDFText_GetMatrix(raw, i, ctypes.byref(matrix)):  # macOS writes size 1 and scales by the matrix
+            size *= math.hypot(matrix.c, matrix.d)
         box = top.value - bottom.value
         if not 1 <= size <= 200:
             size = max(box, 1.0)

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import faulthandler
 import io
+import os
 import random
 import re
 import time
@@ -21,7 +22,8 @@ from fixtures import para, write_docx
 import officeport
 from officeport.errors import OfficeportError
 
-CORPUS = Path(__file__).resolve().parent.parent.parent / "ConvertAll" / "work" / "office-corpus" / "word"
+ROOT = Path(__file__).resolve().parent.parent
+CORPUS = Path(os.environ.get("OFFICEPORT_CORPUS") or next(ROOT.parent.glob("*/work/office-corpus/word"), ROOT / "corpus"))
 CORPUS_SEEDS = ("013-defra-declaration-authorisation-english-only", "024-govuk-request-flexible-working-docx-form",
                 "003-un-s-2025-100-en")
 EXTREMES = ("0", "-1", "1", "99999999", "-99999999", "abc", "", "4294967296", "0.5", "1e9")

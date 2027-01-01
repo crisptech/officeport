@@ -1,139 +1,112 @@
 # officeport
 
-Office documents laid out as pages, for Latheport 2.0: reads a Word document (`.docx`), lays it out with fixed
-pages and writes a PDF with real text. Python, on [typeport](../typeport) (fonts and text) and on the PDF writer
-of bookport. No LibreOffice.
+A Python library that lays out office documents, spreadsheets, presentations and drawings as PDF pages with real,
+searchable text, for developers who need that without LibreOffice. It is written for
+[Latheport](https://github.com/crisptech/Latheport).
 
-**Status: a spike on text documents.** The question it answers: can an in-house library lay out Word documents
-at least as faithfully as LibreOffice does, measured against Word's own PDFs, and faster? Today: **faster, yes;
-as faithful on Latin-script text documents, yes; not on Arabic, forms with columns or merged cells, and charts**
-(numbers below).
+## Install
 
-## Measured
+```
+pip install https://github.com/crisptech/typeport/releases/download/v0.1.0/typeport-0.1.0-py3-none-win_amd64.whl
+pip install git+https://github.com/crisptech/officeport@v0.1.0
+```
 
-26 Word documents (439 pages) from publishers' sites, each with the PDF that Microsoft Word itself exported.
-One scale for both engines (`benchmarks/scoring.py`), each scored against Word's PDF. Windows 11, i5-12600K,
-LibreOffice as installed on that computer.
-
-| measure | officeport | LibreOffice |
-|---|---|---|
-| documents with Word's page count | 22 of 26 | 21 of 26 |
-| Word's text lines found as the same line on the same page | 78.4 % | 61.6 % |
-| Word's page breaks followed by the same line | 76.0 % | 56.4 % |
-| distance of matching lines from Word's, median / 95th percentile (mean over documents, points) | 18.4 / 83.8 | 9.2 / 52.7 |
-| page picture similarity (SSIM over the inked parts), mean / worst quarter of pages | 0.534 / 0.381 | 0.419 / 0.295 |
-| line agreement, document by document: officeport better / equal / worse | 16 / 3 / 7 | |
-| time per document, fresh process, median (all 26 together) | 0.35 s (10.0 s) | 1.38 s (39.5 s) |
-| installed size | 0.4 MB (officeport and typeport) | 723 MB |
-
-Without the two Arabic documents (right-to-left text is not done), on the other 24: lines 89.0 % against 69.1 %,
-page count 22 against 20 of 24, page breaks 82.8 % against 59.0 %, distance 4.2 / 54.2 against 9.9 / 53.3 points,
-picture similarity 0.590 / 0.412 against 0.448 / 0.313, documents 16 / 3 / 5. LibreOffice is still closer to Word
-in seven documents: the two Arabic ones, a form in three text columns (four pages here instead of one), a form
-with 132 vertically merged cells, a report with 17 charts, a Chinese report whose lines break one character
-early here, and a template with tables that takes nine pages here instead of six (cause not found yet).
-
-The scale's controls hold: Word's PDF against itself is perfect, against another document's PDF it scores 0 %
-of lines and 0.014 picture similarity, and a copy shifted by 3 points moves the position numbers by 3.00 points.
-The full table, per document, is in `benchmarks/results/m4-word-round2.json`; the first measurement, before the
-layout rules below were found (54.0 % of lines, 18 documents with Word's page count, 7 / 3 / 16), stays in
-`benchmarks/results/m4-word.json`. The scale did not change between the two.
-
-Damaged input: 2150 mutated documents through the reader, the layout and the PDF writer, 0 crashes, 0 hangs
-(962 converted, 1188 refused with an error; slowest case 0.45 s).
-
-## What works
-
-- Reading: paragraphs and runs with style inheritance and document defaults, theme fonts, lists (numbering.xml),
-  sections, headers and footers (first, even, default), footnotes, tables, fields (stored results; page number
-  and page count are computed), inline pictures, the font table.
-- Layout: page size and margins, headers and footers that push the text down, paragraph spacing, the three line
-  spacing rules, indents, alignment and justification (with the squeezed spaces of Word 2013 and later), tabs
-  with leaders, page and section breaks, widow and orphan control, keep with next, keep lines together, lists,
-  paragraph borders and shading, tables (fixed grid, borders, shading, rows that split across pages, header rows
-  repeated on each page), footnotes at the foot of the page, line numbers, character spacing and scale, kerning
-  and ligatures where the document asks for them, small capitals, superscript and subscript.
-- Floating objects: pictures, text boxes with their text and straight lines, placed against the page, the
-  margins, the column, the paragraph or the line, in front of or behind the text; text keeps clear of an object
-  that is at least half as wide as the text area and asks for it. Text frames aligned to the bottom.
-- PDF: fonts embedded as subsets with a text layer (Symbol and Wingdings characters as the signs they are);
-  JPEG and PNG pictures.
-- Whatever a document needs that is not done is counted and named in the report that `convert` returns; nothing
-  is dropped silently. Fonts that are not installed are named with their stand-ins.
-
-## What does not work yet (by how many corpus documents need it)
-
-Charts and shapes other than straight lines (9 documents: counted, not drawn), text flowing beside a narrow
-floating object, floating tables (5, laid out in the flow), text frames other than bottom-aligned ones (4),
-vertically merged cells (4, drawn but not sized), right-to-left paragraphs and complex scripts (2: no Arabic
-joining, no bidirectional order), text columns and column breaks (1: a one-page form comes out as four pages),
-lines snapped to a document grid and whatever else makes Word fit one more character into the lines of the
-Chinese documents, text boxes with turned text, conditional table styles, rotated cell text, endnotes,
-hyphenation, table columns sized to their content, mathematics. `.doc`, `.rtf`, `.odt`, spreadsheets and
-presentations are not read at all.
-
-## What Word does that the standard does not say
-
-Found by comparing with Word's PDFs (Word and LibreOffice are black boxes here; no source code of any other
-layout engine was read):
-
-- A line is, from the top: the font's external leading, its ascent, its descent. What a line spacing above
-  "single" adds goes below the line. (Arial 20 pt: baseline 18.86 pt under the top.)
-- Between two paragraphs the larger of "space after" and "space before" counts, not their sum.
-- An inline picture adds its height, with its effect extent, above the baseline and nothing below; a line is
-  never lower than a line of text in the picture's own run would be (an inline shape of height 0 takes a line).
-- Text is placed with unrounded advances at the size the document asks for (within 0.2 pt over 370 pt), although
-  Word's PDF carries the font at a whole number of 1/600 inch to the em (9.96 pt for 10, 11.04 for 11). Tab
-  leader characters are spaced in whole device units: at 9 pt Word draws fewer dots than fit, at 10 pt more.
-- Text with a character scale or character spacing is placed glyph by glyph at that device size: 103 % and
-  0.2 pt at 10 pt come out 0.4 % narrower than scale and spacing predict (0.015 pt a character).
-- Justified lines take one more word when it fits once every space has given up a quarter of its width, counted
-  in whole device units; the spaces are drawn that much narrower (2.5 pt spaces as 1.92 pt, never less).
-- A paragraph border takes its space and its width above or below the paragraph (3.5 pt for a half-point line
-  3 pt away); paragraphs with the same borders and indents share one frame.
-- At the top of a page the first paragraph loses its space before, after a page break of any kind (in the
-  layout of Word 2013 and later); the first paragraph of a section keeps it, less the space after before it.
-- Above the baseline each font of a line counts its leading and ascent together. A list number or bullet in
-  another font raises the line that way, but its descent is not counted. A tab's font is not counted at all.
-- A table row is taller by the width of the line above it.
-- An empty paragraph that only carries a page or section break never starts a page of its own.
-- On a page with footnotes, the last line of a paragraph needs room for the paragraph's space after; without
-  footnotes the space after hangs over the edge. The separator takes one line of the default text.
-- A list level override that says nothing starts the level at 0. A style that brings its own list level takes
-  that level's indents instead of the indent it inherits.
-- Lists that share a definition count together even under different list ids.
-- A field without instructions shows nothing; other fields show their stored result.
-- Lines break after spaces and dashes and between East Asian characters, not at every place UAX #14 allows
-  (not after a slash, for one).
-- Line numbers sit right-aligned 18 pt left of the text and skip tables.
+This installs officeport with bookport (the PDF writer), Pillow (pictures) and, on 64-bit Windows,
+[typeport](https://github.com/crisptech/typeport) (fonts and text). The first line is the Windows wheel of typeport;
+elsewhere build typeport first. Installing from `git+` needs Git.
 
 ## Use
+
+```python
+import officeport
+
+report = officeport.convert("in.docx", "out.pdf")
+print(report["pages"], report["fonts_missing"], report["unsupported"])
+```
 
 ```
 python -m officeport in.docx out.pdf --report
 ```
 
-```python
-import officeport
-report = officeport.convert("in.docx", "out.pdf")   # pages, fonts asked for and missing, what is not done
-```
+The file name's extension says what the file is (`kind=` says it when the name does not). The report gives the page
+count, the fonts the file asks for and those not installed, and what the file needs that is not done yet. A damaged
+file raises `OfficeportError`.
 
-## Build, test, measure
+More calls, for workbooks, presentations and writing other formats, are in [docs/api.md](docs/api.md).
 
-```
-python -m pip install -e . --no-deps --no-build-isolation     # needs typeport and bookport installed
-python -m pytest -q
-python benchmarks/run_libreoffice.py     # LibreOffice's PDFs of the corpus (once)
-python benchmarks/run_ours.py            # ours
-python benchmarks/speed.py               # times, the engines taking turns
-python benchmarks/score.py               # controls, then benchmarks/results/m4-word.json
-python benchmarks/diff.py 024 --page 2   # where a document parts ways with Word
-python benchmarks/diff.py --first        # each document's first difference, ranked by pages lost
-```
+## What it reads and writes
 
-The corpus is not part of the repository (third-party documents); the scripts look for it in the sibling
-project's scratch folder or take `--corpus`.
+| input | to PDF | also written as |
+|---|---|---|
+| Word `.docx` `.docm` `.dotx`, OpenDocument text `.odt` `.ott`, `.rtf` | yes | `.docx`, `.odt`, `.rtf`, `.txt`, `.html` |
+| Word 97-2003 `.doc` `.dot` | yes | the same |
+| Hangul `.hwp` `.hwpx` | yes | the same |
+| WordPerfect `.wpd` `.wp5` `.w51` (5.0 and later, text and tables) | yes | the same |
+| Spreadsheets `.xlsx` `.xlsm` `.xltx` `.xlsb` `.xls` `.xlt` `.ods` `.csv` `.dbf` | yes | `.xlsx`, `.ods`, `.csv` |
+| PowerPoint `.pptx` `.pptm` `.potx` `.potm` `.ppsx` `.ppsm` `.ppt` `.pps` `.pot` | yes | `.odp`, `.pptx` |
+| OpenDocument presentations and drawings `.odp` `.otp` `.odg` `.otg` | yes | `.odp`, `.pptx` |
+| Visio `.vsdx` `.vsdm` `.vstx` `.vstm` `.vssx` `.vssm` | yes | `.odp`, `.pptx` |
 
-## Licence
+`.docm`/`.dotx`, `.pptm`/`.potx`/`.ppsx` and `.xlsm`/`.xltx` can also be rewritten as `.docx`, `.pptx` and `.xlsx`,
+with every part kept byte for byte and the macro project left out.
 
-MIT, copyright Pure Tech.
+## What it does not do
+
+- Text documents: 3-D charts are drawn flat and surface charts not at all; no hyphenation; table columns are not sized
+  to their content; comments are left out when writing, and tracked changes come out as accepted.
+- Presentations: 3-D effects, glow, soft edges, reflections and inner shadows are not drawn.
+- Hangul: equations, OLE objects, charts, polygons, arcs and curves are not drawn.
+- Visio: effects other than outer shadows, line jumps, text on a path, and the binary `.vsd`.
+- Encrypted `.doc` and `.ppt` files and password-protected WordPerfect files are refused.
+- WordPerfect 4.2 and earlier is not read.
+
+The full lists are in [docs/word-documents.md](docs/word-documents.md#what-is-not-done-yet) and the other pages below.
+
+## Results
+
+Each program's PDF was scored against the PDF that the original application made (Word, PowerPoint, Excel, Visio or
+Hancom's), on held-out files that no rule was tuned on. "Lines" is the share of that PDF's text lines found as the
+same line on the same page.
+
+| held-out set | measure | officeport | LibreOffice |
+|---|---|---|---|
+| 30 `.docx` | lines | 87.8 % | 74.7 % |
+| 30 `.odt` (LibreOffice made a PDF of 29) | lines | 85.0 % | 74.7 % |
+| 30 `.rtf` | lines | 63.0 % | 33.3 % |
+| 17 `.doc` saved by Word | lines | 78.9 % | 80.7 % |
+| 17 `.doc` saved by Word | distance of matching lines, median | 26.8 pt | 4.6 pt |
+| 30 `.pptx` decks | lines | 90.8 % | 74.8 % |
+| 28 `.odp` decks | lines | 87.6 % | 84.9 % |
+| 38 Visio drawings, against their stored previews | picture similarity | 0.262 | 0.323 (35 drawn) |
+| 23 Hangul files | lines | 33.6 % | opened none |
+
+LibreOffice is closer on `.doc` files and on the Visio previews. The version is 25.2 where a measurement records one
+(ODT, RTF, ODP and Hangul). Hangul documents are far from Hancom's pages. On the 30 Word documents officeport took
+0.44 s and 49 MB per document (median) against LibreOffice's 1.65 s and 341 MB.
+
+## More
+
+- [docs/api.md](docs/api.md): the calls and the command line
+- [docs/word-documents.md](docs/word-documents.md): what is read and laid out in text documents
+- [docs/word-layout.md](docs/word-layout.md): what Word does that the standard does not say
+- [docs/spreadsheets.md](docs/spreadsheets.md): the workbook model and printed pages
+- [docs/presentations.md](docs/presentations.md): PowerPoint and OpenDocument slides and drawings
+- [docs/visio.md](docs/visio.md): Visio drawings
+- [docs/converting.md](docs/converting.md): writing documents in other formats
+- [docs/measured.md](docs/measured.md): how it is measured, and the full tables
+- [CHANGELOG.md](CHANGELOG.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md)
+
+## Requirements
+
+Python 3.10 or later, with bookport, typeport and Pillow. The tests run on Windows with Python 3.10 and 3.13. Text in
+scripts whose letters join or change places is shaped by DirectWrite on Windows and HarfBuzz on Linux.
+
+## License
+
+[MIT](LICENSE), copyright Crisp Tech.
+
+`src/officeport/_presets.py` holds preset shape definitions taken from ECMA-376 Part 1
+(presetShapeDefinitions.xml), copyright Ecma International, used under Ecma's license for products that implement the
+standard. The file carries Ecma's notice and license in full ([NOTICE-ECMA.txt](NOTICE-ECMA.txt)). It is the
+standard's text unchanged; the two mistakes found in it (pie's text rectangle, and upArrow missing) are made up for in
+`geometry.py`.
