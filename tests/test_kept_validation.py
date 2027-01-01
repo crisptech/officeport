@@ -299,6 +299,8 @@ def ods_rule(tmp_path, one: str, row: str = ""):
     ("of:cell-content-is-in-list(&quot;a;b&quot;;&quot;c&quot;)", ("list", "between", '"a;b,c"', "")),
     ("of:is-true-formula(MAX([.A1];5)&lt;&gt;5)", ("custom", "between", "MAX(B2,5)<>5", "")),
 ])
+
+
 def test_ods_conditions(tmp_path, condition, want):
     wb = ods_rule(tmp_path, odf(condition, "S.A1"))
     v = wb.sheets[0].validations[0]

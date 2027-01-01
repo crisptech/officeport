@@ -159,6 +159,8 @@ def xls_book(tmp_path, *records):
     ((word(0x12, 1), feature(1 << 12 | 1 << 14)), frozenset(("autoFilter", "selectUnlockedCells")), False),
     ((word(0x12, 1), feature(0, kind=3)), OPEN, False),
 ])
+
+
 def test_xls_protection(tmp_path, records, want, keyed):
     wb = xls_book(tmp_path, *records)
     assert wb.sheets[0].protection == Protection(want, keyed=keyed)
