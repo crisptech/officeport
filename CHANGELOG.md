@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027-01-01
+
+- CSV and TSV exports now report how many sheets were left out when only the first sheet was written.
+
 ## 2026-12-26: officeport 0.1.0, the first release: Office documents, workbooks and slides read, laid out and written
 
 officeport lays out office files as PDF pages with real text, on typeport and bookport's PDF writer, without
