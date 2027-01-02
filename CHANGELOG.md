@@ -3,6 +3,7 @@
 ## Unreleased
 
 - CSV and TSV files say how many sheets were left out when only the first one was written. Contributed by [@ame-ml-ai](https://github.com/ame-ml-ai) in [#6](https://github.com/crisptech/officeport/pull/6).
+- Plain text files mark where each footnote belongs, with the same number on the note. Contributed by [@Ankitkumar1141](https://github.com/Ankitkumar1141) in [#7](https://github.com/crisptech/officeport/pull/7).
 
 ## 2026-12-26: officeport 0.1.0, the first release: Office documents, workbooks and slides read, laid out and written
 
