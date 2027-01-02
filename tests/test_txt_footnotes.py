@@ -1,5 +1,5 @@
-from officeport.model import Document, Inline, Paragraph
 from officeport.html import Writer
+from officeport.model import Document, Inline, Paragraph
 from officeport.txtwrite import text
 
 
