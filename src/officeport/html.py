@@ -407,6 +407,8 @@ class Writer:
             k += 1  # a note may begin with a tab or a space before its number
         if k < len(items) and items[k].kind == "t" and items[k].text.startswith(label):
             rest = items[k].text[len(label):]
+            if label.isdigit() and rest[:1].isdigit():
+                return blocks  # a longer number, such as a year
             rest = rest[1:] if rest[:1] == " " else rest
             items = items[:k] + ([Inline("t", rest, items[k].rp, None, items[k].link)] if rest else []) + items[k + 1:]
         return [Paragraph(first.pp, items, first.mark_rp, first.label, first.section, first.anchors,
